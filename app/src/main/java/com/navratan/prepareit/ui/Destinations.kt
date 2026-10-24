@@ -14,6 +14,7 @@ object Destinations {
     const val ARG_TYPE = "type"
     const val ARG_KIND = "kind"
     const val ARG_URI = "uri"
+    const val ARG_ID = "id"
     const val PROCESSING = "processing/{$ARG_TYPE}/{$ARG_KIND}/{$ARG_URI}"
     fun processingRoute(type: GenerationType, kind: DocumentType, uri: Uri) =
         "processing/${type.name}/${kind.name}/${Uri.encode(uri.toString())}"
