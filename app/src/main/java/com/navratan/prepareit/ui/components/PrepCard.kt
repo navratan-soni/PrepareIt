@@ -57,7 +57,7 @@ private fun PrepCardPreview() {
         PrepCard(modifier = Modifier.padding(16.dp)) {
             Text("Biology — Chapter 4", style = MaterialTheme.typography.titleMedium)
             Text(
-                "24 flashcards · generated on-device",
+                "24 flashcards",
                 style = MaterialTheme.typography.bodyMedium,
                 color = PrepTheme.colors.muted,
             )

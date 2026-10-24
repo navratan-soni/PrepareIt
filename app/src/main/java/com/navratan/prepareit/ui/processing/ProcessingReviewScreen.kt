@@ -210,7 +210,7 @@ private fun ExtractedTextSection(
 }
 
 private fun ExtractionSource.label(): String = when (this) {
-    ExtractionSource.IMAGE_OCR -> "on-device OCR"
+    ExtractionSource.IMAGE_OCR -> "OCR"
     ExtractionSource.PDF_TEXT -> "PDF text"
-    ExtractionSource.PDF_SCANNED_OCR -> "on-device OCR (scanned PDF)"
+    ExtractionSource.PDF_SCANNED_OCR -> "OCR (scanned PDF)"
 }

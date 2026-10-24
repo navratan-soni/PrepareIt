@@ -74,8 +74,8 @@ fun PrepAvatarRow(
 private fun PrepAvatarRowPreview() {
     PrepareItTheme {
         PrepAvatarRow(
-            title = "On-device model",
-            subtitle = "Gemma 2B · ready",
+            title = "Model",
+            subtitle = "Ready",
             modifier = Modifier.padding(16.dp),
         )
     }

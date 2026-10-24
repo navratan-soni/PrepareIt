@@ -90,7 +90,7 @@ private fun PrepScreenPreview() {
         PrepScreen {
             Text("PrepareIt", style = MaterialTheme.typography.displayLarge)
             Text(
-                "Turn notes into flashcards on-device.",
+                "Turn notes into study material.",
                 style = MaterialTheme.typography.bodyLarge,
             )
             PrepButton(text = "Get started", onClick = {})
