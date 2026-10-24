@@ -1,79 +1,84 @@
-# StudyMind AI (PrepareIt)
+# StudyMind AI
 
-Offline, on-device AI study assistant for Android. All AI inference runs locally on the device — no cloud AI APIs, no remote inference, no API keys at runtime.
+**Turn photos of your notes, textbook pages, and PDFs into flashcards, quizzes, and summaries — with AI that runs entirely on your Android device, no internet required.**
 
-> **Current state:** the on-device inference layer is implemented and verified end-to-end, including a fully offline (airplane-mode) run. Document import, OCR/PDF handling, flashcards, quizzes, and Room persistence are not implemented yet.
+![Home](docs/screenshots/home.png)
 
 ---
 
-## Verified on-device inference
+## Problem statement
 
-| Check | Result |
-|---|---|
-| Runtime integration compiles & links | `./gradlew :app:assembleDebug` succeeds |
-| Model loads on device from a local file | loaded from `/data/local/tmp/llm/model.task` |
-| On-device text generation (not mocked) | real model response produced |
-| Runs with no network | re-verified with the device in airplane mode |
+Students revise from messy, scattered material — handwritten notes, photographed textbook pages, and PDFs. Turning that into active-recall study aids (flashcards, quizzes) is slow and manual. Cloud AI study tools exist, but they require an internet connection, send private study material to third-party servers, and often sit behind paywalls or API keys.
 
-**Test environment:** Android emulator, API 37, `arm64-v8a`, ~4 GB RAM (Apple-silicon host).
-**Automated check:** `app/src/androidTest/.../LocalInferenceSmokeTest.kt`.
+**StudyMind AI** removes those barriers: import a photo or PDF, and an on-device AI model generates flashcards, multiple-choice quizzes, and summaries locally — privately, offline, and for free.
 
-Example prompt -> model output captured from logcat:
+## How it fits OpenSTEM
+
+StudyMind AI is an open-source **education** tool for STEM learners:
+
+- **Accessible & equitable** — works with no data plan, on a plane, in a lab, or anywhere connectivity is poor or costly. All inference is on-device.
+- **Private by design** — study material never leaves the phone; there is no cloud backend and no analytics on document contents.
+- **Open** — the app is Apache-2.0 licensed and built on open-weight models and open-source libraries (credited below), so it can be studied, extended, and reused.
+
+## What it does
+
+- 📷 **Import** a photo (Android Photo Picker) or a **PDF** (document picker), with an in-app preview.
+- 🔎 **Extract text on-device** — OCR for images and scanned pages (ML Kit), direct text extraction for text PDFs (PdfBox). You can review and edit the extracted text before generating.
+- 🧠 **Generate on-device** — flashcards, multiple-choice quizzes, and summaries from the extracted text, grounded in the source material.
+- 🃏 **Study** — flip through flashcards, take interactive quizzes (with explanations and scoring), and copy summaries.
+- 💾 **Save & revisit** — persist decks, quizzes, and summaries locally (Room); reopen decks, retake quizzes, and keep your scores across restarts.
+
+![Review extracted text (offline)](docs/screenshots/review-ocr.png)
+![Generated flashcard (offline)](docs/screenshots/flashcards.png)
+![Saved library](docs/screenshots/saved-deck.png)
+
+## Model / harness used
+
+- **Model:** Gemma 3 1B IT (4-bit, `.task`) — open-weight, by Google.
+  [litert-community/Gemma3-1B-IT](https://huggingface.co/litert-community/Gemma3-1B-IT) · [Gemma Terms of Use](https://ai.google.dev/gemma/terms)
+- **Inference harness:** [MediaPipe LLM Inference API](https://ai.google.dev/edge/mediapipe/solutions/genai/llm_inference/android) (`com.google.mediapipe:tasks-genai`) — runs the model fully on-device (CPU), no network.
+- **OCR:** [ML Kit Text Recognition](https://developers.google.com/ml-kit/vision/text-recognition/v2) (Latin model bundled in the APK, on-device).
+
+> Verified running **fully offline** (airplane mode) on an `arm64-v8a` Android device/emulator.
+
+## Track(s)
+
+- **On-device / open-weight AI (Gemma)** — the defining feature is that all AI inference runs locally using an open-weight Gemma model, with no cloud API.
+
+> _Note: confirm the exact track name(s) on the MLH event page and update this section before submission._
+
+## Tech stack
+
+- **Language:** Kotlin
+- **UI:** Jetpack Compose (Material 3), Navigation Compose
+- **Architecture:** MVVM, coroutines + Flow; inference isolated behind a `LocalInferenceEngine` interface and a `ModelSource` abstraction (so the model source/runtime can change without touching UI or generation logic)
+- **On-device AI:** MediaPipe LLM Inference (Gemma 3 1B), ML Kit Text Recognition (OCR)
+- **Documents:** Android Photo Picker, Storage Access Framework, PdfBox-Android, Android `PdfRenderer`
+- **Persistence:** Room (KSP)
+- **Min / target / compile SDK:** 26 / 36 / 37
+
+## Project structure
 
 ```
-Prompt:   In one sentence, what is a Kotlin coroutine?
-Response: A Kotlin coroutine is a runtime model that provides a flexible, asynchronous,
-          and non-blocking execution model for tasks, enabling developers to write code
-          that can handle multiple operations concurrently without the need for threads
-          explicitly.
+app/src/main/java/com/navratan/prepareit/
+  ai/        LocalInferenceEngine, MediaPipeInferenceEngine, ModelSource, LocalModelManager, AiGraph
+  data/      DocumentContentExtractor (OCR/PDF), Room db + StudyRepository, DataGraph
+  study/     PromptBuilder, ModelOutputParser, ModelOutputValidator, StudyGenerator
+  ui/        home, importdoc, processing, generation, saved, model (Compose screens + view models)
 ```
 
-Emulators are not an officially supported inference target for the runtime, so treat emulator timings as indicative only; benchmark on a physical device.
+## Setup and run
 
----
+Prerequisites: Android Studio / Android SDK, JDK 17, and an `arm64-v8a` device or emulator with ≥ 4 GB RAM.
 
-## Technology
-
-- **Inference runtime:** MediaPipe LLM Inference API — `com.google.mediapipe:tasks-genai:0.10.35`. API: `LlmInference.createFromOptions(...)` -> `generateResponse(prompt)`.
-- **Model format:** `.task` (LiteRT bundle), loaded from an absolute on-device file path.
-- **Model:** Gemma 3 1B IT, 4-bit — [`litert-community/Gemma3-1B-IT`](https://huggingface.co/litert-community/Gemma3-1B-IT) (~650 MB). Gated: requires a Hugging Face login and acceptance of the Gemma license before download. The download token is a development-time credential only; it is never used at runtime and inference is fully local.
-
-An ungated small model ([`litert-community/Qwen2.5-0.5B-Instruct`](https://huggingface.co/litert-community/Qwen2.5-0.5B-Instruct), `.task` q8) can be used to exercise the runtime without a token. The app code and runtime are identical for either model; swapping models requires no code change (see `ModelSource`).
-
-### Image/multimodal support
-The current implementation covers text-to-text inference. Image understanding requires a vision-capable model and the image/session APIs, and must be validated separately before the app relies on it. OCR plus text generation is the reliable primary path for text-heavy material in the meantime.
-
----
-
-## Architecture
-
-The inference stack is isolated behind small interfaces in `app/src/main/java/com/navratan/prepareit/ai/`, so the delivery mechanism and runtime can change without affecting UI or study-generation logic:
-
-- `LocalInferenceEngine` — runtime-agnostic inference contract (`initialize` / `generateText` / `close`).
-- `MediaPipeInferenceEngine` — the MediaPipe implementation.
-- `ModelSource` — resolves *where* the model file comes from.
-  - `DevicePathModelSource` resolves a model provisioned to `/data/local/tmp/llm/model.task` (development workflow).
-  - Alternative sources (copying the model out of packaged assets, or resolving a downloaded and integrity-checked file) implement the same interface without changing callers.
-- `LocalModelManager` — owns the lifecycle and exposes explicit states: `NotInitialized -> Initializing -> Ready -> Generating / Error`. Initializes once; no per-request reloads.
-
----
-
-## Build and run
-
-Prerequisites: Android SDK, JDK 17, an `arm64-v8a` device or emulator with >=4 GB RAM.
-
-1. **Provision a `.task` model to the device.** Use the helper script:
+1. **Provision the model to the device** (development workflow). The model is Gemma-licensed, so accept the license once on Hugging Face, then use the helper script:
    ```bash
-   # Gemma (gated): accept the license on Hugging Face, create a read token, then:
+   # Gemma 3 1B (gated): accept the license, create a read token, then:
    HF_TOKEN=hf_xxx ./scripts/provision_model.sh gemma
-
-   # or a local file you downloaded in the browser:
+   # or pass a .task file you downloaded in the browser:
    ./scripts/provision_model.sh /path/to/model.task
-
-   # or the ungated validation model (no token needed):
-   ./scripts/provision_model.sh qwen
    ```
-   The script downloads/locates the model and pushes it to `/data/local/tmp/llm/model.task`.
+   This pushes the model to `/data/local/tmp/llm/model.task`.
 
 2. **Build & install:**
    ```bash
@@ -81,27 +86,37 @@ Prerequisites: Android SDK, JDK 17, an `arm64-v8a` device or emulator with >=4 G
    adb install -r app/build/outputs/apk/debug/app-debug.apk
    ```
 
-3. **Run the screen:** launch the app, tap **Load model**, then **Run inference**.
+3. **Use it:** launch the app → Create Flashcards / Quiz / Summary → import a photo or PDF → review the text → Generate.
 
-4. **Run the integration test:**
+4. **Tests:**
    ```bash
-   ./gradlew :app:connectedDebugAndroidTest \
-     -Pandroid.testInstrumentationRunnerArguments.class=com.navratan.prepareit.LocalInferenceSmokeTest
+   ./gradlew :app:testDebugUnitTest          # parser/validator unit tests
+   ./gradlew :app:connectedDebugAndroidTest  # on-device inference, OCR/PDF, persistence
    ```
 
-5. **Verify offline:** enable airplane mode on the device and repeat step 3 or 4.
+## Open-source credits & licenses
 
----
+| Component | Purpose | License |
+|---|---|---|
+| [Gemma 3 1B IT](https://huggingface.co/litert-community/Gemma3-1B-IT) | On-device LLM | [Gemma Terms of Use](https://ai.google.dev/gemma/terms) |
+| MediaPipe `tasks-genai` | On-device LLM inference | Apache-2.0 |
+| ML Kit Text Recognition | On-device OCR | Google ML Kit Terms (free, on-device) |
+| [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) | PDF text extraction | Apache-2.0 |
+| AndroidX / Jetpack Compose / Navigation / Room / Lifecycle | App framework & UI | Apache-2.0 |
+| Kotlin stdlib & coroutines | Language & async | Apache-2.0 |
+| org.json | JSON parsing | Public (JSON.org) |
+| Poppins & Inter fonts | Typography | SIL Open Font License 1.1 |
 
-## Model licensing
-
-Gemma models are distributed under the [Gemma Terms of Use](https://ai.google.dev/gemma/terms). Review and accept the terms before downloading or distributing the weights. The weights are not committed to this repository.
-
----
+Model weights are **not** committed to this repository; see the setup steps to provision them.
 
 ## Known limitations
 
-- Only text generation is implemented and verified; multimodal (image) inference is not.
-- The model is provisioned to a device path for development. Packaging the model with the application (bundling in assets or a verified download flow) is not implemented.
-- Inference has been validated on an emulator; a physical-device run is recommended before quoting performance.
-- Application features (document import, PDF/OCR, flashcards, quizzes, summaries, Room persistence) are not implemented yet.
+- Runs on-device text generation with Gemma 3 1B; output quality is bounded by the small model, so generation is validated and malformed items are discarded rather than shown.
+- Image **understanding** uses OCR (text), not vision; diagrams are not interpreted. Multimodal vision is a possible future upgrade.
+- The model is provisioned via `adb push` for development; bundling it in the APK (or an in-app download) is future work.
+- Verified on an emulator and `arm64-v8a`; benchmark on a physical device before quoting performance.
+
+## License
+
+Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE).
+Copyright 2026 Navratan Soni.

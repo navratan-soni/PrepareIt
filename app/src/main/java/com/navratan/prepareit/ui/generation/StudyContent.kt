@@ -3,6 +3,7 @@ package com.navratan.prepareit.ui.generation
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,12 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,11 +29,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.navratan.prepareit.study.Flashcard
 import com.navratan.prepareit.study.QuizQuestion
+import com.navratan.prepareit.ui.components.PrepButton
+import com.navratan.prepareit.ui.components.PrepCard
+import com.navratan.prepareit.ui.components.PrepSecondaryButton
+import com.navratan.prepareit.ui.theme.PrepTheme
+import com.navratan.prepareit.ui.theme.Spacing
 
 /** One-card-at-a-time flashcard viewer with reveal and navigation. */
 @Composable
@@ -48,35 +51,45 @@ fun FlashcardsViewer(cards: List<Flashcard>, modifier: Modifier = Modifier) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text("Card ${index + 1} of ${cards.size}", style = MaterialTheme.typography.labelLarge)
+        Text(
+            "Card ${index + 1} of ${cards.size}",
+            style = MaterialTheme.typography.labelLarge,
+            color = PrepTheme.colors.muted,
+        )
 
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PrepCard(modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 Text("Q: ${card.question}", style = MaterialTheme.typography.titleMedium)
                 if (showAnswer) {
                     Text("A: ${card.answer}", style = MaterialTheme.typography.bodyLarge)
-                    card.explanation?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    card.explanation?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = PrepTheme.colors.muted)
+                    }
                 }
             }
         }
 
-        Button(onClick = { showAnswer = !showAnswer }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (showAnswer) "Hide answer" else "Reveal answer")
-        }
+        PrepButton(
+            text = if (showAnswer) "Hide answer" else "Reveal answer",
+            onClick = { showAnswer = !showAnswer },
+            modifier = Modifier.fillMaxWidth(),
+        )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            PrepSecondaryButton(
+                text = "Previous",
                 onClick = { if (index > 0) { index--; showAnswer = false } },
                 enabled = index > 0,
                 modifier = Modifier.weight(1f),
-            ) { Text("Previous") }
-            OutlinedButton(
+            )
+            PrepSecondaryButton(
+                text = "Next",
                 onClick = { if (index < cards.size - 1) { index++; showAnswer = false } },
                 enabled = index < cards.size - 1,
                 modifier = Modifier.weight(1f),
-            ) { Text("Next") }
+            )
         }
     }
 }
@@ -107,8 +120,9 @@ fun QuizRunner(
             Text("Quiz complete", style = MaterialTheme.typography.headlineSmall)
             Text(
                 "You scored $score of ${questions.size}",
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = Spacing.sm),
                 style = MaterialTheme.typography.titleMedium,
+                color = PrepTheme.colors.green,
             )
         }
         return
@@ -120,56 +134,43 @@ fun QuizRunner(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text("Question ${index + 1} of ${questions.size}", style = MaterialTheme.typography.labelLarge)
+        Text(
+            "Question ${index + 1} of ${questions.size}",
+            style = MaterialTheme.typography.labelLarge,
+            color = PrepTheme.colors.muted,
+        )
         Text(question.question, style = MaterialTheme.typography.titleMedium)
 
         question.options.forEachIndexed { optionIndex, option ->
-            val highlight = when {
-                !submitted -> Color.Unspecified
-                optionIndex == question.correctIndex -> MaterialTheme.colorScheme.primaryContainer
-                optionIndex == selected -> MaterialTheme.colorScheme.errorContainer
-                else -> Color.Unspecified
-            }
-            Card(
-                colors = CardDefaults.cardColors(containerColor = highlight),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectable(
-                        selected = selected == optionIndex,
-                        enabled = !submitted,
-                        onClick = { selected = optionIndex },
-                    ),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(
-                        selected = selected == optionIndex,
-                        onClick = { if (!submitted) selected = optionIndex },
-                        enabled = !submitted,
-                    )
-                    Text(option, style = MaterialTheme.typography.bodyLarge)
-                }
-            }
+            QuizOption(
+                text = option,
+                selected = selected == optionIndex,
+                submitted = submitted,
+                correct = optionIndex == question.correctIndex,
+                onClick = { if (!submitted) selected = optionIndex },
+            )
         }
 
-        if (submitted) Text(question.explanation, style = MaterialTheme.typography.bodyMedium)
+        if (submitted) {
+            Text(question.explanation, style = MaterialTheme.typography.bodyMedium)
+        }
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(Spacing.xs))
         if (!submitted) {
-            Button(
+            PrepButton(
+                text = "Submit answer",
                 onClick = {
                     submitted = true
                     if (selected == question.correctIndex) score++
                 },
                 enabled = selected != null,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Submit answer") }
+            )
         } else {
-            Button(
+            PrepButton(
+                text = if (index < questions.size - 1) "Next question" else "See results",
                 onClick = {
                     if (index < questions.size - 1) {
                         index++
@@ -180,7 +181,55 @@ fun QuizRunner(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(if (index < questions.size - 1) "Next question" else "See results") }
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuizOption(
+    text: String,
+    selected: Boolean,
+    submitted: Boolean,
+    correct: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = PrepTheme.colors
+    val isWrongChoice = submitted && selected && !correct
+    val isCorrect = submitted && correct
+    val container = when {
+        isCorrect -> colors.greenTagFill
+        isWrongChoice -> MaterialTheme.colorScheme.error.copy(alpha = 0.10f)
+        else -> MaterialTheme.colorScheme.surface
+    }
+    val border = when {
+        isCorrect -> colors.green
+        isWrongChoice -> MaterialTheme.colorScheme.error
+        selected -> colors.coral
+        else -> colors.hairline
+    }
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = container,
+        border = BorderStroke(1.dp, border),
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, enabled = !submitted, onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(
+                selected = selected,
+                onClick = { if (!submitted) onClick() },
+                enabled = !submitted,
+                colors = RadioButtonDefaults.colors(
+                    selectedColor = colors.coral,
+                    unselectedColor = colors.muted,
+                ),
+            )
+            Text(text, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
@@ -194,13 +243,15 @@ fun SummaryView(text: String, modifier: Modifier = Modifier) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Text("Summary", style = MaterialTheme.typography.titleMedium)
         Text(text, style = MaterialTheme.typography.bodyLarge)
-        Button(onClick = { copyToClipboard(context, text) }, modifier = Modifier.fillMaxWidth()) {
-            Text("Copy")
-        }
+        PrepButton(
+            text = "Copy",
+            onClick = { copyToClipboard(context, text) },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
