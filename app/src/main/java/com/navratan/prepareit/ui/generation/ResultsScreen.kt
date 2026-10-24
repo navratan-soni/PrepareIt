@@ -34,6 +34,7 @@ fun ResultsScreen(
     generationType: GenerationType,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onFinish: () -> Unit = onBack,
     viewModel: GenerationViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -54,7 +55,7 @@ fun ResultsScreen(
                     GenerationUiState.Idle, GenerationUiState.Generating -> GeneratingStage()
                     is GenerationUiState.Error -> ErrorStage(current.message, onBack)
                     is GenerationUiState.Flashcards -> SavedContent(saveMessage) {
-                        FlashcardsViewer(current.cards, Modifier.fillMaxSize())
+                        FlashcardsViewer(current.cards, Modifier.fillMaxSize(), onFinished = onFinish)
                     }
                     is GenerationUiState.Quiz -> SavedContent(saveMessage) {
                         QuizRunner(current.questions, Modifier.fillMaxSize(), onFinished = viewModel::onQuizFinished)

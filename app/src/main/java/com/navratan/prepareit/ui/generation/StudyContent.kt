@@ -16,12 +16,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +34,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -43,16 +48,23 @@ import com.navratan.prepareit.ui.components.PrepButton
 import com.navratan.prepareit.ui.components.PrepCard
 import com.navratan.prepareit.ui.components.PrepSecondaryButton
 import com.navratan.prepareit.ui.components.MarkdownText
+import com.navratan.prepareit.ui.theme.Pill
 import com.navratan.prepareit.ui.theme.PrepTheme
 import com.navratan.prepareit.ui.theme.Spacing
 
-/** One-card-at-a-time flashcard viewer with reveal and navigation. */
+/** One-card-at-a-time flashcard viewer with tap-to-flip and progress. */
 @Composable
-fun FlashcardsViewer(cards: List<Flashcard>, modifier: Modifier = Modifier) {
+fun FlashcardsViewer(
+    cards: List<Flashcard>,
+    modifier: Modifier = Modifier,
+    onFinished: () -> Unit = {},
+) {
+    val colors = PrepTheme.colors
     var index by remember { mutableIntStateOf(0) }
     var flipped by remember { mutableStateOf(false) }
     val card = cards[index]
     val density = LocalDensity.current.density
+    val isLast = index == cards.size - 1
     val rotation by animateFloatAsState(
         targetValue = if (flipped) 180f else 0f,
         animationSpec = tween(durationMillis = 420),
@@ -62,46 +74,83 @@ fun FlashcardsViewer(cards: List<Flashcard>, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text(
-            "Card ${index + 1} of ${cards.size}",
-            style = MaterialTheme.typography.labelLarge,
-            color = PrepTheme.colors.muted,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Text(
+                "Card ${index + 1} of ${cards.size}",
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.muted,
+            )
+            LinearProgressIndicator(
+                progress = { (index + 1f) / cards.size },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(Pill),
+                color = colors.coral,
+                trackColor = colors.hairline,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
+            )
+        }
 
-        PrepCard(
+        // The box claims the free space; the card itself only wraps its content.
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 220.dp)
+                .weight(1f),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        PrepCard(
+            contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.lg),
+            modifier = Modifier
+                .fillMaxWidth()
                 .graphicsLayer {
                     rotationY = rotation
                     cameraDistance = 14f * density
                 }
                 .clickable { flipped = !flipped },
         ) {
-            if (rotation <= 90f) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    Text("Question", style = MaterialTheme.typography.labelLarge, color = PrepTheme.colors.muted)
-                    Text(card.question, style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(Spacing.sm))
-                    Text("Tap to flip", style = MaterialTheme.typography.bodySmall, color = PrepTheme.colors.muted)
-                }
-            } else {
-                // Counter-rotate the back so its text is not mirrored.
-                Column(
-                    modifier = Modifier.graphicsLayer { rotationY = 180f },
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    Text("Answer", style = MaterialTheme.typography.labelLarge, color = PrepTheme.colors.muted)
-                    Text(card.answer, style = MaterialTheme.typography.bodyLarge)
-                    card.explanation?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = PrepTheme.colors.muted)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                if (rotation <= 90f) {
+                    FlashcardFace(
+                        label = "QUESTION",
+                        accent = colors.coral,
+                        body = { Text(card.question, style = MaterialTheme.typography.titleMedium) },
+                        hint = "Tap to reveal answer",
+                    )
+                } else {
+                    // Counter-rotate the back so its text is not mirrored.
+                    Column(modifier = Modifier.graphicsLayer { rotationY = 180f }) {
+                        FlashcardFace(
+                            label = "ANSWER",
+                            accent = colors.green,
+                            body = {
+                                Text(
+                                    card.answer,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                card.explanation?.let {
+                                    Text(
+                                        it,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.muted,
+                                    )
+                                }
+                            },
+                            hint = "Tap to flip back",
+                        )
                     }
                 }
             }
+        }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
@@ -111,13 +160,38 @@ fun FlashcardsViewer(cards: List<Flashcard>, modifier: Modifier = Modifier) {
                 enabled = index > 0,
                 modifier = Modifier.weight(1f),
             )
-            PrepSecondaryButton(
-                text = "Next",
-                onClick = { if (index < cards.size - 1) { index++; flipped = false } },
-                enabled = index < cards.size - 1,
-                modifier = Modifier.weight(1f),
-            )
+            if (isLast) {
+                PrepButton(
+                    text = "Done",
+                    onClick = onFinished,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                PrepButton(
+                    text = "Next",
+                    onClick = { index++; flipped = false },
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun FlashcardFace(
+    label: String,
+    accent: androidx.compose.ui.graphics.Color,
+    body: @Composable () -> Unit,
+    hint: String,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = accent,
+        )
+        body()
+        Text(hint, style = MaterialTheme.typography.bodySmall, color = PrepTheme.colors.muted)
     }
 }
 

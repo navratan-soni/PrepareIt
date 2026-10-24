@@ -1,6 +1,7 @@
 package com.navratan.prepareit.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -73,10 +74,22 @@ fun PrepareItApp(modifier: Modifier = Modifier) {
             navController = navController,
             startDestination = Destinations.HOME,
             modifier = Modifier.padding(innerPadding),
-            enterTransition = { fadeIn(animationSpec = tween(180)) },
-            exitTransition = { fadeOut(animationSpec = tween(180)) },
-            popEnterTransition = { fadeIn(animationSpec = tween(180)) },
-            popExitTransition = { fadeOut(animationSpec = tween(180)) },
+            enterTransition = {
+                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(260)) +
+                    fadeIn(tween(220))
+            },
+            exitTransition = {
+                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(260)) +
+                    fadeOut(tween(220))
+            },
+            popEnterTransition = {
+                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(260)) +
+                    fadeIn(tween(220))
+            },
+            popExitTransition = {
+                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(260)) +
+                    fadeOut(tween(220))
+            },
         ) {
             composable(Destinations.HOME) {
                 HomeScreen(
@@ -183,6 +196,7 @@ fun PrepareItApp(modifier: Modifier = Modifier) {
                 ResultsScreen(
                     generationType = genType,
                     onBack = { navController.popBackStack() },
+                    onFinish = { navController.goHome() },
                     viewModel = generationViewModel,
                 )
             }
@@ -194,7 +208,10 @@ fun PrepareItApp(modifier: Modifier = Modifier) {
                     navArgument(Destinations.ARG_ID) { type = NavType.StringType },
                 ),
             ) {
-                SavedDetailScreen(onBack = { navController.popBackStack() })
+                SavedDetailScreen(
+                    onBack = { navController.popBackStack() },
+                    onFinish = { navController.goHome() },
+                )
             }
         }
     }
@@ -230,5 +247,12 @@ private fun NavHostController.selectTab(route: String) {
         popUpTo(Destinations.HOME) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+}
+
+private fun NavHostController.goHome() {
+    navigate(Destinations.HOME) {
+        popUpTo(Destinations.HOME) { inclusive = true }
+        launchSingleTop = true
     }
 }

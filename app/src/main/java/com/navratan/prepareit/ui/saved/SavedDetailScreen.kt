@@ -28,6 +28,7 @@ import com.navratan.prepareit.ui.theme.Spacing
 fun SavedDetailScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onFinish: () -> Unit = onBack,
     viewModel: SavedDetailViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -60,7 +61,11 @@ fun SavedDetailScreen(
                             description = "This saved item has been removed and can't be opened.",
                         )
                     }
-                    is SavedDetailState.Deck -> FlashcardsViewer(current.cards, Modifier.fillMaxSize())
+                    is SavedDetailState.Deck -> FlashcardsViewer(
+                        current.cards,
+                        Modifier.fillMaxSize(),
+                        onFinished = onFinish,
+                    )
                     is SavedDetailState.Quiz -> Column(Modifier.fillMaxSize()) {
                         if (attempts.isNotEmpty()) {
                             val best = attempts.maxByOrNull { it.score }
