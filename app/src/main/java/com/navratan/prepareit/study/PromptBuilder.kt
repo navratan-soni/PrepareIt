@@ -29,14 +29,18 @@ class PromptBuilder(
     fun quiz(sourceText: String, count: Int): String {
         val source = clip(sourceText)
         return """
-            You create multiple-choice quiz questions from the SOURCE below.
-            Rules:
-            - Use ONLY facts stated in the SOURCE. Do not invent information.
-            - For each question give the CORRECT answer and exactly THREE wrong answers (distractors).
-            - The correct answer and all distractors must be short, distinct, and plausible.
-            - Produce at most $count questions; fewer is fine if the SOURCE is limited.
-            Return ONLY a JSON array, no prose, in exactly this shape:
-            [{"question":"...","correct":"...","distractors":["...","...","..."],"explanation":"..."}]
+            You write multiple-choice quiz questions from the SOURCE below.
+            Each question is a JSON object with these fields:
+            - "question": a real question that ends with "?" (do NOT just restate a whole sentence)
+            - "correct": the right answer, as a SHORT phrase (a few words)
+            - "distractors": exactly THREE wrong but plausible SHORT answers
+            - "explanation": one sentence saying why the correct answer is right
+            Use ONLY facts from the SOURCE. Do not invent facts. All four answers must be short and different from each other.
+
+            Example of the exact format:
+            [{"question":"What process turns liquid water into water vapour?","correct":"Evaporation","distractors":["Condensation","Precipitation","Infiltration"],"explanation":"Evaporation uses the Sun's energy to turn liquid water into vapour."}]
+
+            Now write up to $count questions for the SOURCE below as a JSON array in exactly that format, and output nothing else.
 
             SOURCE:
             $source

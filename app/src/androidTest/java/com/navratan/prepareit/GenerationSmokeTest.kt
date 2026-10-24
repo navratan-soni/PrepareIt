@@ -48,10 +48,21 @@ class GenerationSmokeTest {
 
     @Test
     fun generatesQuiz() = runBlocking {
-        val result = generator.generateQuiz(sourceText, count = 3)
+        // Longer, declarative passage (closer to real notes) to guard quiz generation.
+        val quizSource = """
+            The water cycle describes the continuous movement of water on, above, and below the
+            surface of the Earth. Water evaporates from oceans and lakes into vapour using energy from
+            the Sun, a process called evaporation. Plants release water vapour through transpiration.
+            Rising vapour cools and condenses into clouds, then falls as precipitation such as rain or
+            snow. Water that reaches the ground flows as runoff into rivers, or soaks into the soil
+            through infiltration to replenish groundwater stored in aquifers.
+        """.trimIndent()
+        val result = generator.generateQuiz(quizSource, count = 3)
         Log.i(TAG, "QUIZ>>>${result.getOrNull()}<<< err=${result.exceptionOrNull()?.message}")
         assertTrue("Quiz should succeed: ${result.exceptionOrNull()?.message}", result.isSuccess)
-        assertTrue(result.getOrThrow().isNotEmpty())
+        val quiz = result.getOrThrow()
+        assertTrue(quiz.isNotEmpty())
+        assertTrue("Each question needs 4 options", quiz.all { it.options.size == 4 })
     }
 
     private companion object {
