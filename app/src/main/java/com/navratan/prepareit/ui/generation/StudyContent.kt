@@ -36,6 +36,7 @@ import com.navratan.prepareit.study.QuizQuestion
 import com.navratan.prepareit.ui.components.PrepButton
 import com.navratan.prepareit.ui.components.PrepCard
 import com.navratan.prepareit.ui.components.PrepSecondaryButton
+import com.navratan.prepareit.ui.components.MarkdownText
 import com.navratan.prepareit.ui.theme.PrepTheme
 import com.navratan.prepareit.ui.theme.Spacing
 
@@ -246,7 +247,7 @@ fun SummaryView(text: String, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Text("Summary", style = MaterialTheme.typography.titleMedium)
-        Text(text, style = MaterialTheme.typography.bodyLarge)
+        MarkdownText(text, modifier = Modifier.fillMaxWidth())
         PrepButton(
             text = "Copy",
             onClick = { copyToClipboard(context, text) },

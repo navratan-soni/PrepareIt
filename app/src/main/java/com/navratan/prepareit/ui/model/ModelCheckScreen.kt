@@ -21,6 +21,7 @@ import com.navratan.prepareit.ui.components.PrepButton
 import com.navratan.prepareit.ui.components.PrepScreen
 import com.navratan.prepareit.ui.components.PrepTextField
 import com.navratan.prepareit.ui.components.PrepTopBar
+import com.navratan.prepareit.ui.components.MarkdownText
 import com.navratan.prepareit.ui.theme.PrepTheme
 import com.navratan.prepareit.ui.theme.Spacing
 
@@ -86,7 +87,7 @@ fun ModelCheckScreen(
 
         if (output.isNotBlank()) {
             Text("Model response", style = MaterialTheme.typography.titleMedium)
-            Text(output, style = MaterialTheme.typography.bodyLarge)
+            MarkdownText(output, modifier = Modifier.fillMaxWidth())
         }
         Spacer(Modifier.height(Spacing.md))
     }
