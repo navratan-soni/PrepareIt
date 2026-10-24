@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.PrepareIt" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.PrepareIt" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Warm cream so the window never flashes white/purple before Compose draws. -->
+        <item name="android:windowBackground">@color/prep_background</item>
+        <!-- Edge-to-edge: transparent bars, dark (light-surface) status icons on cream. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
 </resources>
