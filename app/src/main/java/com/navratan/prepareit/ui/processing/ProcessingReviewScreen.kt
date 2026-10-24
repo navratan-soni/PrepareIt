@@ -1,7 +1,10 @@
 package com.navratan.prepareit.ui.processing
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,12 +12,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -117,6 +127,7 @@ private fun ReviewStage(
     onTextChange: (String) -> Unit,
     onGenerate: (String) -> Unit,
 ) {
+    var expanded by remember { mutableStateOf(true) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -141,20 +152,58 @@ private fun ReviewStage(
             }
         }
 
-        PrepTextField(
-            value = text,
-            onValueChange = onTextChange,
-            label = "Extracted text",
-            minLines = 6,
-        )
-
         PrepButton(
             text = "Generate ${generationType.label}",
             onClick = { onGenerate(text) },
             enabled = text.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
         )
+
+        ExtractedTextSection(
+            text = text,
+            expanded = expanded,
+            onToggle = { expanded = !expanded },
+            onTextChange = onTextChange,
+        )
         Spacer(Modifier.height(Spacing.md))
+    }
+}
+
+/** Collapsible "Extracted text" editor shown beneath the Generate action. */
+@Composable
+private fun ExtractedTextSection(
+    text: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onTextChange: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .padding(vertical = Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                "Extracted text" + if (!expanded && text.isNotBlank()) " · ${text.length} chars" else "",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Icon(
+                imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = if (expanded) "Collapse extracted text" else "Expand extracted text",
+                tint = PrepTheme.colors.muted,
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            PrepTextField(
+                value = text,
+                onValueChange = onTextChange,
+                minLines = 6,
+            )
+        }
     }
 }
 

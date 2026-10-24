@@ -242,7 +242,7 @@ private fun annotateInline(text: String, codeBg: Color, accent: Color): Annotate
             var bestType: String? = null
             for ((type, rx) in inlinePatterns) {
                 val m = rx.find(text, pos) ?: continue
-                if (best == null || m.range.first < best!!.range.first) {
+                if (best == null || m.range.first < best.range.first) {
                     best = m
                     bestType = type
                 }
