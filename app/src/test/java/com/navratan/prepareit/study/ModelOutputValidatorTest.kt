@@ -53,4 +53,37 @@ class ModelOutputValidatorTest {
         val q = QuizQuestion("No explanation", listOf("a", "b", "c", "d"), 0, "  ")
         assertTrue(validator.validateQuiz(listOf(q)).isEmpty())
     }
+
+    @Test
+    fun dropsFlashcardWithIdenticalQuestionAndAnswer() {
+        val cards = listOf(Flashcard("Photosynthesis", "Photosynthesis"))
+        assertTrue(validator.validateFlashcards(cards).isEmpty())
+    }
+
+    @Test
+    fun dropsFlashcardWithPlaceholderContent() {
+        val cards = listOf(
+            Flashcard("....", "...."),
+            Flashcard("What is evaporation?", "..."),
+        )
+        assertTrue(validator.validateFlashcards(cards).isEmpty())
+    }
+
+    @Test
+    fun dropsVagueContextFreeQuestion() {
+        val cards = listOf(Flashcard("What does it say", "It explains the topic."))
+        assertTrue(validator.validateFlashcards(cards).isEmpty())
+    }
+
+    @Test
+    fun keepsMeaningfulQuestionWithNumbers() {
+        val cards = listOf(Flashcard("What is 2 + 2?", "4"))
+        assertEquals(1, validator.validateFlashcards(cards).size)
+    }
+
+    @Test
+    fun dropsQuizWithVagueQuestion() {
+        val q = QuizQuestion("What is this", listOf("a1", "b2", "c3", "d4"), 0, "because")
+        assertTrue(validator.validateQuiz(listOf(q)).isEmpty())
+    }
 }

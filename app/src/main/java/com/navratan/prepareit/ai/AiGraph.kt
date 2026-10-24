@@ -24,6 +24,18 @@ object AiGraph {
     /** Flip to [Backend.GEMINI] to route generation through the Gemini API instead of the local model. */
     private val BACKEND = Backend.GEMINI
 
+    /**
+     * When `true` (default), imported documents are intercepted by on-device ML Kit / PDF text
+     * extraction first, and only the extracted text is sent to the model (fully offline-friendly,
+     * reviewable, works with every backend).
+     *
+     * When `false`, extraction is skipped and the raw image/PDF is sent straight to the model,
+     * which reads the document itself. This "direct" path requires a multimodal backend
+     * ([Backend.GEMINI]); with [Backend.LOCAL] (text-only on-device engines) the app
+     * automatically falls back to the ML Kit flow, so it never breaks.
+     */
+    private const val INTERCEPT_WITH_MLKIT = false
+
     private const val LITERT_MODEL_PATH = "/data/local/tmp/llm/model.litertlm"
     private const val MEDIAPIPE_MODEL_PATH = "/data/local/tmp/llm/model.task"
 
@@ -42,6 +54,14 @@ object AiGraph {
         studyGenerator ?: synchronized(this) {
             studyGenerator ?: StudyGenerator(modelManager(context)).also { studyGenerator = it }
         }
+
+    /**
+     * True when imported documents should be sent directly to the model (skipping ML Kit/PDF
+     * text extraction). Requires both the interception flag to be off and a multimodal backend;
+     * otherwise callers should use the standard extraction flow.
+     */
+    fun useDirectMedia(context: Context): Boolean =
+        !INTERCEPT_WITH_MLKIT && modelManager(context).supportsMedia
 
     private fun buildModelManager(appContext: Context): LocalModelManager = when (BACKEND) {
         Backend.GEMINI ->

@@ -1,10 +1,13 @@
 package com.navratan.prepareit.ui.generation
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.navratan.prepareit.ai.AiGraph
 import com.navratan.prepareit.data.DataGraph
+import com.navratan.prepareit.data.extract.DocumentMediaLoader
+import com.navratan.prepareit.data.extract.DocumentType
 import com.navratan.prepareit.study.Flashcard
 import com.navratan.prepareit.study.QuizQuestion
 import com.navratan.prepareit.ui.GenerationType
@@ -55,6 +58,39 @@ class GenerationViewModel(application: Application) : AndroidViewModel(applicati
                     onFailure = { GenerationUiState.Error(it.message ?: "Generation failed.") },
                 )
                 GenerationType.SUMMARY -> generator.generateSummary(sourceText).fold(
+                    onSuccess = { GenerationUiState.Summary(it) },
+                    onFailure = { GenerationUiState.Error(it.message ?: "Generation failed.") },
+                )
+            }
+        }
+    }
+
+    /**
+     * Direct path: sends the imported document (image/PDF) straight to a multimodal model,
+     * which reads it and produces the study material. Used when ML Kit interception is off.
+     */
+    fun generateFromDocument(uri: Uri, docType: DocumentType, type: GenerationType) {
+        if (_state.value is GenerationUiState.Generating) return
+        _state.value = GenerationUiState.Generating
+        _saveMessage.value = null
+        savedQuizId = null
+        viewModelScope.launch {
+            val media = DocumentMediaLoader.load(getApplication(), uri, docType)
+            if (media == null) {
+                _state.value = GenerationUiState.Error("This document could not be read.")
+                return@launch
+            }
+            val parts = listOf(media)
+            _state.value = when (type) {
+                GenerationType.FLASHCARDS -> generator.generateFlashcards(parts).fold(
+                    onSuccess = { GenerationUiState.Flashcards(it) },
+                    onFailure = { GenerationUiState.Error(it.message ?: "Generation failed.") },
+                )
+                GenerationType.QUIZ -> generator.generateQuiz(parts).fold(
+                    onSuccess = { GenerationUiState.Quiz(it) },
+                    onFailure = { GenerationUiState.Error(it.message ?: "Generation failed.") },
+                )
+                GenerationType.SUMMARY -> generator.generateSummary(parts).fold(
                     onSuccess = { GenerationUiState.Summary(it) },
                     onFailure = { GenerationUiState.Error(it.message ?: "Generation failed.") },
                 )

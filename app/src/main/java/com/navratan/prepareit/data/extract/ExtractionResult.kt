@@ -32,9 +32,9 @@ object ExtractionConfig {
     /** Below this many non-whitespace characters, extracted text is treated as unusable. */
     const val MIN_USABLE_CHARS = 16
 
-    /** Largest image dimension (px) decoded for OCR, to bound memory use. */
-    const val MAX_OCR_IMAGE_DIMENSION = 2048
+    /** Largest image dimension (px) decoded for OCR, to bound memory use and speed up recognition. */
+    const val MAX_OCR_IMAGE_DIMENSION = 1536
 
     /** Render DPI for scanned PDF pages before OCR. */
-    const val PDF_RENDER_DPI = 200
+    const val PDF_RENDER_DPI = 150
 }

@@ -1,6 +1,7 @@
 package com.navratan.prepareit.ai
 
 import com.navratan.prepareit.BuildConfig
+import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -38,12 +39,43 @@ class GeminiInferenceEngine(
 
     override suspend fun generateText(prompt: String): String = withContext(Dispatchers.IO) {
         require(apiKey.isNotBlank()) { "Gemini API key is not set." }
+        val parts = JSONArray().put(JSONObject().put("text", prompt))
+        postContents(parts)
+    }
+
+    override val supportsMedia: Boolean
+        get() = true
+
+    override suspend fun generateFromMedia(
+        prompt: String,
+        media: List<InferenceMedia>,
+    ): String = withContext(Dispatchers.IO) {
+        require(apiKey.isNotBlank()) { "Gemini API key is not set." }
+        val parts = JSONArray().put(JSONObject().put("text", prompt))
+        media.forEach { item ->
+            parts.put(
+                JSONObject().put(
+                    "inline_data",
+                    JSONObject()
+                        .put("mime_type", item.mimeType)
+                        .put("data", Base64.encodeToString(item.bytes, Base64.NO_WRAP)),
+                ),
+            )
+        }
+        postContents(parts)
+    }
+
+    /** POSTs a single-turn `contents` request carrying [parts] and returns the model's text. */
+    private fun postContents(parts: JSONArray): String {
         val endpoint = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
         val body = JSONObject().put(
             "contents",
-            JSONArray().put(
-                JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt))),
-            ),
+            JSONArray().put(JSONObject().put("parts", parts)),
+        ).put(
+            // Cap output + modest temperature: faster responses, less runaway over-generation.
+            // The parser tolerates a truncated final item, so a hard cap is safe.
+            "generationConfig",
+            JSONObject().put("maxOutputTokens", 1536).put("temperature", 0.4),
         ).toString()
 
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
@@ -55,7 +87,7 @@ class GeminiInferenceEngine(
             doOutput = true
         }
 
-        try {
+        return try {
             connection.outputStream.use { it.write(body.toByteArray()) }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream

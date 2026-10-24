@@ -21,6 +21,20 @@ interface LocalInferenceEngine {
     /** Runs a single text-to-text generation and returns the model's actual response. */
     suspend fun generateText(prompt: String): String
 
+    /**
+     * True if this engine can accept binary media (images/PDF) alongside a prompt. Only
+     * multimodal backends (e.g. Gemini) override this; on-device text engines leave it false.
+     */
+    val supportsMedia: Boolean
+        get() = false
+
+    /**
+     * Runs a single generation from an instruction [prompt] plus one or more pieces of binary
+     * [media] (the model reads the document directly). Only valid when [supportsMedia] is true.
+     */
+    suspend fun generateFromMedia(prompt: String, media: List<InferenceMedia>): String =
+        error("This inference engine does not support media input.")
+
     /** Releases native resources held by the runtime. */
     fun close()
 }

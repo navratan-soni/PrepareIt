@@ -58,6 +58,30 @@ class LocalModelManager(
         }
     }
 
+    /** True if the underlying engine can accept binary media (images/PDF) alongside a prompt. */
+    val supportsMedia: Boolean
+        get() = engine.supportsMedia
+
+    /** Runs a single generation from a prompt plus binary [media]. Requires a prior [ensureReady]. */
+    suspend fun generateFromMedia(prompt: String, media: List<InferenceMedia>): Result<String> {
+        if (!engine.isReady) {
+            return Result.failure(IllegalStateException("Model is not ready."))
+        }
+        if (!engine.supportsMedia) {
+            return Result.failure(IllegalStateException("This backend cannot read documents directly."))
+        }
+        _state.value = ModelState.Generating
+        return try {
+            val output = engine.generateFromMedia(prompt, media)
+            _state.value = ModelState.Ready
+            Result.success(output)
+        } catch (e: Exception) {
+            Log.e(TAG, "Media generation failed", e)
+            _state.value = ModelState.Error(e.message ?: "Generation failed.")
+            Result.failure(e)
+        }
+    }
+
     fun release() {
         engine.close()
         _state.value = ModelState.NotInitialized

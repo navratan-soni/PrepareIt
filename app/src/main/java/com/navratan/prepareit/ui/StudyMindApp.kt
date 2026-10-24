@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -13,6 +14,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import android.net.Uri
+import com.navratan.prepareit.ai.AiGraph
+import com.navratan.prepareit.data.extract.DocumentType
 import com.navratan.prepareit.ui.generation.GenerationViewModel
 import com.navratan.prepareit.ui.generation.ResultsScreen
 import com.navratan.prepareit.ui.home.HomeScreen
@@ -77,14 +81,29 @@ fun StudyMindApp(modifier: Modifier = Modifier) {
             )
             val activity = LocalContext.current as ComponentActivity
             val generationViewModel: GenerationViewModel = viewModel(viewModelStoreOwner = activity)
-            ProcessingReviewScreen(
-                generationType = genType,
-                onBack = { navController.popBackStack() },
-                onGenerate = { text ->
-                    generationViewModel.generate(text, genType)
-                    navController.navigate(Destinations.resultsRoute(genType))
-                },
-            )
+            val context = LocalContext.current
+
+            if (AiGraph.useDirectMedia(context)) {
+                // Direct path: skip on-device extraction/review and send the raw document to the
+                // multimodal model, then hand off to the results screen (which shows progress).
+                val kind = DocumentType.fromName(backStackEntry.arguments?.getString(Destinations.ARG_KIND))
+                val uri = Uri.parse(backStackEntry.arguments?.getString(Destinations.ARG_URI).orEmpty())
+                LaunchedEffect(Unit) {
+                    generationViewModel.generateFromDocument(uri, kind, genType)
+                    navController.navigate(Destinations.resultsRoute(genType)) {
+                        popUpTo(Destinations.PROCESSING) { inclusive = true }
+                    }
+                }
+            } else {
+                ProcessingReviewScreen(
+                    generationType = genType,
+                    onBack = { navController.popBackStack() },
+                    onGenerate = { text ->
+                        generationViewModel.generate(text, genType)
+                        navController.navigate(Destinations.resultsRoute(genType))
+                    },
+                )
+            }
         }
 
         composable(
