@@ -1,8 +1,5 @@
 package com.navratan.prepareit.ui.generation
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -39,7 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.navratan.prepareit.study.Flashcard
@@ -47,7 +43,6 @@ import com.navratan.prepareit.study.QuizQuestion
 import com.navratan.prepareit.ui.components.PrepButton
 import com.navratan.prepareit.ui.components.PrepCard
 import com.navratan.prepareit.ui.components.PrepSecondaryButton
-import com.navratan.prepareit.ui.components.MarkdownText
 import com.navratan.prepareit.ui.theme.Pill
 import com.navratan.prepareit.ui.theme.PrepTheme
 import com.navratan.prepareit.ui.theme.Spacing
@@ -127,7 +122,7 @@ fun FlashcardsViewer(
                     )
                 } else {
                     // Counter-rotate the back so its text is not mirrored.
-                    Column(modifier = Modifier.graphicsLayer { rotationY = 180f }) {
+                    Column(modifier = Modifier.fillMaxWidth().graphicsLayer { rotationY = 180f }) {
                         FlashcardFace(
                             label = "ANSWER",
                             accent = colors.green,
@@ -333,30 +328,4 @@ private fun QuizOption(
             Text(text, style = MaterialTheme.typography.bodyLarge)
         }
     }
-}
-
-/** Shows a summary with a copy-to-clipboard action. */
-@Composable
-fun SummaryView(text: String, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        Text("Summary", style = MaterialTheme.typography.titleMedium)
-        MarkdownText(text, modifier = Modifier.fillMaxWidth())
-        PrepButton(
-            text = "Copy",
-            onClick = { copyToClipboard(context, text) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-private fun copyToClipboard(context: Context, text: String) {
-    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText("Summary", text))
 }

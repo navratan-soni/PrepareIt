@@ -36,10 +36,6 @@ class LiteRtLmSmokeTest {
         val manager = LocalModelManager(DevicePathModelSource(modelPath), LiteRtLmInferenceEngine(context))
         val generator = StudyGenerator(manager)
 
-        val summary = generator.generateSummary(sourceText)
-        Log.i(TAG, "GEMMA4_SUMMARY>>>${summary.getOrNull()}<<< err=${summary.exceptionOrNull()?.message}")
-        assertTrue("summary: ${summary.exceptionOrNull()?.message}", summary.isSuccess)
-
         val flashcards = generator.generateFlashcards(sourceText, count = 3)
         Log.i(TAG, "GEMMA4_FLASHCARDS>>>${flashcards.getOrNull()}<<< err=${flashcards.exceptionOrNull()?.message}")
         assertTrue("flashcards: ${flashcards.exceptionOrNull()?.message}", flashcards.isSuccess)

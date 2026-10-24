@@ -83,7 +83,7 @@ fun AddResourceScreen(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Text(
-            "Upload a photo of your notes or a PDF. You can then create flashcards, quizzes and summaries from it.",
+            "Upload a photo of your notes or a PDF. You can then create flashcards and quizzes from it.",
             style = MaterialTheme.typography.bodyMedium,
             color = PrepTheme.colors.muted,
         )

@@ -19,7 +19,6 @@ import com.navratan.prepareit.ui.components.PrepEmptyState
 import com.navratan.prepareit.ui.components.PrepTopBar
 import com.navratan.prepareit.ui.generation.FlashcardsViewer
 import com.navratan.prepareit.ui.generation.QuizRunner
-import com.navratan.prepareit.ui.generation.SummaryView
 import com.navratan.prepareit.ui.theme.Dimens
 import com.navratan.prepareit.ui.theme.PrepTheme
 import com.navratan.prepareit.ui.theme.Spacing
@@ -37,7 +36,6 @@ fun SavedDetailScreen(
     val title = when (viewModel.kind) {
         SavedKind.DECK -> "Flashcards"
         SavedKind.QUIZ -> "Quiz"
-        SavedKind.SUMMARY -> "Summary"
     }
 
     Surface(
@@ -86,7 +84,6 @@ fun SavedDetailScreen(
                             onFinished = viewModel::recordAttempt,
                         )
                     }
-                    is SavedDetailState.Summary -> SummaryView(current.text, Modifier.fillMaxSize())
                 }
             }
         }

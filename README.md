@@ -1,8 +1,8 @@
 # PrepareIt
 
-**Turn photos of your notes, textbook pages, and PDFs into flashcards, quizzes, and summaries — with AI that can run entirely on your Android device, no internet required.**
+**Turn photos of your notes, textbook pages, and PDFs into flashcards and quizzes — with AI that can run entirely on your Android device, no internet required.**
 
-![Home](docs/screenshots/home.png)
+<img src="docs/screenshots/home.png" alt="Home" width="280">
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Android%2026%2B-green.svg)
@@ -34,13 +34,18 @@
 
 - 📷 **Import** a photo (Android Photo Picker) or a **PDF** (document picker), with an in-app preview.
 - 🔎 **Extract text on-device** — OCR for images and scanned pages (ML Kit), direct text extraction for text PDFs (PdfBox). You can review and edit the extracted text before generating.
-- 🧠 **Generate** flashcards, multiple-choice quizzes, and summaries, grounded in the source material — on-device, or via the Gemini API if you opt in.
-- 🃏 **Study** — flip through flashcards, take interactive quizzes (with explanations and scoring), and copy summaries (rendered from Markdown).
-- 💾 **Save & revisit** — persist decks, quizzes, and summaries locally (Room); reopen decks, retake quizzes, and keep scores across restarts.
+- 🧠 **Generate** flashcards and multiple-choice quizzes, grounded in the source material — on-device, or via the Gemini API if you opt in.
+- 🃏 **Study** — flip through flashcards and take interactive quizzes (with explanations and scoring).
+- 💾 **Save & revisit** — persist decks and quizzes locally (Room); reopen decks, retake quizzes, and keep scores across restarts.
 
-![Review extracted text](docs/screenshots/review-ocr.png)
-![Generated flashcard](docs/screenshots/flashcards.png)
-![Saved library](docs/screenshots/saved-deck.png)
+<p>
+  <img src="docs/screenshots/resource.png" alt="Resource detail" width="16%">
+  <img src="docs/screenshots/flashcards.png" alt="Flashcard question" width="16%">
+  <img src="docs/screenshots/flashcard-answer.png" alt="Flashcard answer" width="16%">
+  <img src="docs/screenshots/quiz.png" alt="Quiz" width="16%">
+  <img src="docs/screenshots/review-ocr.png" alt="Review extracted text" width="16%">
+  <img src="docs/screenshots/config.png" alt="Config" width="16%">
+</p>
 
 ---
 
@@ -87,7 +92,7 @@ flowchart TD
     ELR --> ML["model.litertlm · Gemma 4 E2B<br/>/data/local/tmp/llm · adb push"]
     EGM --> CL["Gemini API (cloud)<br/>Gemma 4 · needs network + key"]
 
-    VM -->|"save / load"| REPO["StudyRepository · Room DB<br/>decks · quizzes · summaries · attempts"]
+    VM -->|"save / load"| REPO["StudyRepository · Room DB<br/>decks · quizzes · attempts"]
 ```
 
 **Key seams (why it's easy to extend):**
@@ -186,7 +191,7 @@ Clone and open the project, then pick **one** of the modes below.
    ./gradlew :app:assembleDebug
    adb install -r app/build/outputs/apk/debug/app-debug.apk
    ```
-   Launch → *Create Flashcards / Quiz / Summary* → import a photo or PDF → review the text → *Generate*. No network needed.
+   Launch → *Create Flashcards / Quiz* → import a photo or PDF → review the text → *Generate*. No network needed.
 
 ### Enable online mode (Gemini API)
 

@@ -60,9 +60,6 @@ fun ResultsScreen(
                     is GenerationUiState.Quiz -> SavedContent(saveMessage) {
                         QuizRunner(current.questions, Modifier.fillMaxSize(), onFinished = viewModel::onQuizFinished)
                     }
-                    is GenerationUiState.Summary -> SavedContent(saveMessage) {
-                        SummaryView(current.text, Modifier.fillMaxSize())
-                    }
                 }
             }
         }

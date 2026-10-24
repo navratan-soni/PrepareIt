@@ -3,8 +3,7 @@ package com.navratan.prepareit.ui
 /** The kind of study material the user wants to generate from a document. */
 enum class GenerationType(val label: String) {
     FLASHCARDS("Flashcards"),
-    QUIZ("Quiz"),
-    SUMMARY("Summary");
+    QUIZ("Quiz");
 
     companion object {
         fun fromName(value: String?): GenerationType =

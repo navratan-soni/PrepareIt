@@ -24,7 +24,6 @@ sealed interface GenerationUiState {
     data object Generating : GenerationUiState
     data class Flashcards(val cards: List<Flashcard>) : GenerationUiState
     data class Quiz(val questions: List<QuizQuestion>) : GenerationUiState
-    data class Summary(val text: String) : GenerationUiState
     data class Error(val message: String) : GenerationUiState
 }
 
@@ -58,7 +57,6 @@ class GenerationViewModel(application: Application) : AndroidViewModel(applicati
             val result = when (type) {
                 GenerationType.FLASHCARDS -> generator.generateFlashcards(sourceText).toState()
                 GenerationType.QUIZ -> generator.generateQuiz(sourceText).toState()
-                GenerationType.SUMMARY -> generator.generateSummary(sourceText).toState()
             }
             applyResult(result, type)
         }
@@ -81,7 +79,6 @@ class GenerationViewModel(application: Application) : AndroidViewModel(applicati
             val result = when (type) {
                 GenerationType.FLASHCARDS -> generator.generateFlashcards(parts).toState()
                 GenerationType.QUIZ -> generator.generateQuiz(parts).toState()
-                GenerationType.SUMMARY -> generator.generateSummary(parts).toState()
             }
             applyResult(result, type)
         }
@@ -104,12 +101,6 @@ class GenerationViewModel(application: Application) : AndroidViewModel(applicati
         onFailure = { GenerationUiState.Error(it.message ?: "Generation failed.") },
     )
 
-    @JvmName("summaryToState")
-    private fun Result<String>.toState(): GenerationUiState = fold(
-        onSuccess = { GenerationUiState.Summary(it) },
-        onFailure = { GenerationUiState.Error(it.message ?: "Generation failed.") },
-    )
-
     /** Publishes the result and, on success, saves it (linked to the active resource). */
     private suspend fun applyResult(result: GenerationUiState, type: GenerationType) {
         _state.value = result
@@ -121,10 +112,6 @@ class GenerationViewModel(application: Application) : AndroidViewModel(applicati
             }
             is GenerationUiState.Quiz -> {
                 savedQuizId = repository.saveQuiz(autoTitle("Quiz"), result.questions, resourceId)
-                _saveMessage.value = "Saved."
-            }
-            is GenerationUiState.Summary -> {
-                repository.saveSummary(autoTitle("Summary"), result.text, resourceId)
                 _saveMessage.value = "Saved."
             }
             else -> Unit

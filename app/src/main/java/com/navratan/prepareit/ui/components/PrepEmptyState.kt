@@ -86,7 +86,7 @@ private fun PrepEmptyStatePreview() {
     PrepareItTheme {
         PrepEmptyState(
             title = "Nothing saved yet",
-            description = "Generate flashcards, a quiz or a summary and it'll show up here.",
+            description = "Generate flashcards or a quiz and it'll show up here.",
             actionText = "Create flashcards",
             onAction = {},
             modifier = Modifier.padding(16.dp),

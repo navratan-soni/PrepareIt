@@ -21,10 +21,9 @@ sealed interface SavedDetailState {
     data object Missing : SavedDetailState
     data class Deck(val cards: List<Flashcard>) : SavedDetailState
     data class Quiz(val questions: List<QuizQuestion>) : SavedDetailState
-    data class Summary(val text: String) : SavedDetailState
 }
 
-/** Loads a single saved item (deck, quiz, or summary) by id for the detail screen. */
+/** Loads a single saved item (deck or quiz) by id for the detail screen. */
 class SavedDetailViewModel(
     application: Application,
     savedStateHandle: SavedStateHandle,
@@ -53,8 +52,6 @@ class SavedDetailViewModel(
                     ?.let { SavedDetailState.Deck(it) } ?: SavedDetailState.Missing
                 SavedKind.QUIZ -> repository.loadQuiz(id)
                     ?.let { SavedDetailState.Quiz(it) } ?: SavedDetailState.Missing
-                SavedKind.SUMMARY -> repository.loadSummaryText(id)
-                    ?.let { SavedDetailState.Summary(it) } ?: SavedDetailState.Missing
             }
         }
     }

@@ -88,7 +88,7 @@ private fun PrepTabsPreview() {
         var selected by remember { mutableIntStateOf(0) }
         Box(Modifier.padding(16.dp)) {
             PrepTabs(
-                tabs = listOf("Flashcards", "Quiz", "Summary"),
+                tabs = listOf("Flashcards", "Quiz"),
                 selectedIndex = selected,
                 onSelect = { selected = it },
             )

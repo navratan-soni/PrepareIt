@@ -8,7 +8,6 @@ import com.navratan.prepareit.data.DataGraph
 import com.navratan.prepareit.data.db.DeckSummary
 import com.navratan.prepareit.data.db.QuizSummary
 import com.navratan.prepareit.data.db.ResourceEntity
-import com.navratan.prepareit.data.db.SummaryEntity
 import com.navratan.prepareit.ui.Destinations
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -37,10 +36,6 @@ class ResourceDetailViewModel(
 
     val quizzes: StateFlow<List<QuizSummary>> =
         repository.observeQuizzesForResource(resourceId)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    val summaries: StateFlow<List<SummaryEntity>> =
-        repository.observeSummariesForResource(resourceId)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {

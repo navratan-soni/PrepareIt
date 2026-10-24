@@ -29,19 +29,12 @@ class StudyGenerator(
             emptyMessage = "The model couldn't produce valid flashcards from this text.",
         )
 
-    suspend fun generateQuiz(sourceText: String, count: Int = 5): Result<List<QuizQuestion>> =
+    suspend fun generateQuiz(sourceText: String, count: Int = 8): Result<List<QuizQuestion>> =
         generateStructured(
             runGenerate = { modelManager.generate(promptBuilder.quiz(sourceText, count)) },
             parseAndValidate = { validator.validateQuiz(parser.parseQuiz(it)) },
             emptyMessage = "The model couldn't produce a valid quiz from this text.",
         )
-
-    suspend fun generateSummary(
-        sourceText: String,
-        style: SummaryStyle = SummaryStyle.SHORT,
-    ): Result<String> = generateSummaryWith(
-        runGenerate = { modelManager.generate(promptBuilder.summary(sourceText, style)) },
-    )
 
     // --- Direct (media) generation ---------------------------------------------------------
 
@@ -56,29 +49,12 @@ class StudyGenerator(
 
     suspend fun generateQuiz(
         media: List<InferenceMedia>,
-        count: Int = 5,
+        count: Int = 8,
     ): Result<List<QuizQuestion>> = generateStructured(
         runGenerate = { modelManager.generateFromMedia(promptBuilder.quizFromDocument(count), media) },
         parseAndValidate = { validator.validateQuiz(parser.parseQuiz(it)) },
         emptyMessage = "The model couldn't produce a valid quiz from this document.",
     )
-
-    suspend fun generateSummary(
-        media: List<InferenceMedia>,
-        style: SummaryStyle = SummaryStyle.SHORT,
-    ): Result<String> = generateSummaryWith(
-        runGenerate = { modelManager.generateFromMedia(promptBuilder.summaryFromDocument(style), media) },
-    )
-
-    private suspend fun generateSummaryWith(
-        runGenerate: suspend () -> Result<String>,
-    ): Result<String> {
-        val ready = ensureReady()
-        if (ready != null) return Result.failure(ready)
-        return runGenerate().mapCatching { output ->
-            output.trim().ifBlank { error("The model returned an empty summary.") }
-        }
-    }
 
     private suspend fun <T> generateStructured(
         runGenerate: suspend () -> Result<String>,

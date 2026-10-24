@@ -38,7 +38,6 @@ fun ResourceDetailScreen(
     val resource by viewModel.resource.collectAsState()
     val decks by viewModel.decks.collectAsState()
     val quizzes by viewModel.quizzes.collectAsState()
-    val summaries by viewModel.summaries.collectAsState()
 
     val current = resource
     val kind = current?.let { DocumentType.fromName(it.fileType) }
@@ -64,19 +63,13 @@ fun ResourceDetailScreen(
             onClick = { if (uri != null && kind != null) onGenerate(GenerationType.QUIZ, uri, kind) },
             modifier = Modifier.fillMaxWidth(),
         )
-        PrepButton(
-            text = "Generate Summary",
-            enabled = canGenerate,
-            onClick = { if (uri != null && kind != null) onGenerate(GenerationType.SUMMARY, uri, kind) },
-            modifier = Modifier.fillMaxWidth(),
-        )
 
         Spacer(Modifier.height(Spacing.sm))
         PrepSectionHeader(title = "Previously created")
 
-        if (decks.isEmpty() && quizzes.isEmpty() && summaries.isEmpty()) {
+        if (decks.isEmpty() && quizzes.isEmpty()) {
             Text(
-                "Nothing yet. Generate flashcards, a quiz or a summary above.",
+                "Nothing yet. Generate flashcards or a quiz above.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = PrepTheme.colors.muted,
             )
@@ -98,14 +91,6 @@ fun ResourceDetailScreen(
                     subtitle = "Quiz · $score",
                     actionLabel = "Retake Quiz",
                 ) { onOpenSaved(SavedKind.QUIZ, quiz.quiz.id) }
-            }
-            summaries.forEach { summary ->
-                MaterialRow(
-                    emoji = "📄",
-                    title = summary.title,
-                    subtitle = "Summary",
-                    actionLabel = "Open",
-                ) { onOpenSaved(SavedKind.SUMMARY, summary.id) }
             }
         }
         Spacer(Modifier.height(Spacing.md))

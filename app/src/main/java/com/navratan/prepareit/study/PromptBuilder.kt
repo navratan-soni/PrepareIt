@@ -26,7 +26,7 @@ class PromptBuilder(
         """.trimIndent()
     }
 
-    fun quiz(sourceText: String, count: Int): String {
+    fun quiz(sourceText: String, count: Int, minCount: Int = minOf(5, count)): String {
         val source = clip(sourceText)
         return """
             You write multiple-choice quiz questions from the SOURCE below.
@@ -40,24 +40,9 @@ class PromptBuilder(
             Example of the exact format:
             [{"question":"What process turns liquid water into water vapour?","correct":"Evaporation","distractors":["Condensation","Precipitation","Infiltration"],"explanation":"Evaporation uses the Sun's energy to turn liquid water into vapour."}]
 
-            Now write up to $count questions for the SOURCE below as a JSON array in exactly that format, and output nothing else.
-
-            SOURCE:
-            $source
-        """.trimIndent()
-    }
-
-    fun summary(sourceText: String, style: SummaryStyle): String {
-        val source = clip(sourceText)
-        val instruction = when (style) {
-            SummaryStyle.SHORT -> "Write a short summary of 2-3 sentences."
-            SummaryStyle.DETAILED -> "Write a detailed summary of one paragraph."
-            SummaryStyle.KEY_POINTS -> "Write the key revision points as a short bulleted list."
-        }
-        return """
-            You summarize study material. Use ONLY facts stated in the SOURCE; do not invent information.
-            $instruction
-            Return ONLY the summary text, with no preamble.
+            Write AT LEAST $minCount questions, and up to $count. Cover different facts from the SOURCE so you reach $minCount.
+            Only produce fewer than $minCount if the SOURCE genuinely does not contain enough distinct facts.
+            Output the JSON array in exactly that format, and nothing else.
 
             SOURCE:
             $source
@@ -85,7 +70,7 @@ class PromptBuilder(
         [{"question":"...","answer":"...","explanation":"..."}]
     """.trimIndent()
 
-    fun quizFromDocument(count: Int): String = """
+    fun quizFromDocument(count: Int, minCount: Int = minOf(5, count)): String = """
         You write multiple-choice quiz questions from the attached DOCUMENT (an image or PDF).
         First read all text in the DOCUMENT. Each question is a JSON object with these fields:
         - "question": a real question that ends with "?" (do NOT just restate a whole sentence)
@@ -97,22 +82,8 @@ class PromptBuilder(
         Example of the exact format:
         [{"question":"What process turns liquid water into water vapour?","correct":"Evaporation","distractors":["Condensation","Precipitation","Infiltration"],"explanation":"Evaporation uses the Sun's energy to turn liquid water into vapour."}]
 
-        Now write up to $count questions for the attached DOCUMENT as a JSON array in exactly that format, and output nothing else.
+        Write AT LEAST $minCount questions, and up to $count. Cover different facts from the DOCUMENT so you reach $minCount.
+        Only produce fewer than $minCount if the DOCUMENT genuinely does not contain enough distinct facts.
+        Output the JSON array in exactly that format, and nothing else.
     """.trimIndent()
-
-    fun summaryFromDocument(style: SummaryStyle): String {
-        val instruction = when (style) {
-            SummaryStyle.SHORT -> "Write a short summary of 2-3 sentences."
-            SummaryStyle.DETAILED -> "Write a detailed summary of one paragraph."
-            SummaryStyle.KEY_POINTS -> "Write the key revision points as a short bulleted list."
-        }
-        return """
-            You summarize study material in the attached DOCUMENT (an image or PDF).
-            First read all text in the DOCUMENT. Use ONLY facts stated in the DOCUMENT; do not invent information.
-            $instruction
-            Return ONLY the summary text, with no preamble.
-        """.trimIndent()
-    }
 }
-
-enum class SummaryStyle { SHORT, DETAILED, KEY_POINTS }

@@ -69,7 +69,7 @@ fun HomeScreen(
             )
         }
         Text(
-            "Flashcards, quizzes and summaries from your notes, textbook pages and PDFs.",
+            "Flashcards and quizzes from your notes, textbook pages and PDFs.",
             style = MaterialTheme.typography.bodyMedium,
             color = PrepTheme.colors.muted,
         )

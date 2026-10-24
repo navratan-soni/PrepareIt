@@ -31,14 +31,6 @@ class GenerationSmokeTest {
     }
 
     @Test
-    fun generatesSummary() = runBlocking {
-        val result = generator.generateSummary(sourceText)
-        Log.i(TAG, "SUMMARY>>>${result.getOrNull()}<<<")
-        assertTrue("Summary should succeed: ${result.exceptionOrNull()?.message}", result.isSuccess)
-        assertTrue(result.getOrThrow().isNotBlank())
-    }
-
-    @Test
     fun generatesFlashcards() = runBlocking {
         val result = generator.generateFlashcards(sourceText, count = 3)
         Log.i(TAG, "FLASHCARDS>>>${result.getOrNull()}<<< err=${result.exceptionOrNull()?.message}")
