@@ -16,6 +16,7 @@ import com.navratan.prepareit.ui.home.HomeScreen
 import com.navratan.prepareit.ui.importdoc.ImportScreen
 import com.navratan.prepareit.ui.model.ModelCheckScreen
 import com.navratan.prepareit.ui.processing.ProcessingReviewScreen
+import com.navratan.prepareit.ui.saved.SavedDetailScreen
 
 @Composable
 fun StudyMindApp(modifier: Modifier = Modifier) {
@@ -30,6 +31,9 @@ fun StudyMindApp(modifier: Modifier = Modifier) {
             HomeScreen(
                 onGenerate = { type -> navController.navigate(Destinations.importRoute(type)) },
                 onOpenModelCheck = { navController.navigate(Destinations.MODEL_CHECK) },
+                onOpenSaved = { kind, id ->
+                    navController.navigate(Destinations.savedDetailRoute(kind.name, id))
+                },
             )
         }
 
@@ -94,6 +98,16 @@ fun StudyMindApp(modifier: Modifier = Modifier) {
 
         composable(Destinations.MODEL_CHECK) {
             ModelCheckScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(
+            route = Destinations.SAVED_DETAIL,
+            arguments = listOf(
+                navArgument(Destinations.ARG_KIND) { type = NavType.StringType },
+                navArgument(Destinations.ARG_ID) { type = NavType.StringType },
+            ),
+        ) {
+            SavedDetailScreen(onBack = { navController.popBackStack() })
         }
     }
 }

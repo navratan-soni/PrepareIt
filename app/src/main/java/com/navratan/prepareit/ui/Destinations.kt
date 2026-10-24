@@ -23,4 +23,7 @@ object Destinations {
 
     const val RESULTS = "results/{$ARG_TYPE}"
     fun resultsRoute(type: GenerationType) = "results/${type.name}"
+
+    const val SAVED_DETAIL = "saved/{$ARG_KIND}/{$ARG_ID}"
+    fun savedDetailRoute(kind: String, id: Long) = "saved/$kind/$id"
 }

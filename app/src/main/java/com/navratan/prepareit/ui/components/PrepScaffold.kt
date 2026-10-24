@@ -5,8 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,12 +22,15 @@ import com.navratan.prepareit.ui.theme.PrepareItTheme
 import com.navratan.prepareit.ui.theme.Spacing
 
 /**
- * Screen wrapper: cream background, status-bar-safe insets, 20dp horizontal padding.
+ * Screen wrapper: cream background, status-bar-safe insets, 20dp horizontal
+ * padding. Optionally hosts a fixed [topBar] above a (optionally) scrolling body.
  * Content is laid out in a vertical [Column].
  */
 @Composable
 fun PrepScreen(
     modifier: Modifier = Modifier,
+    topBar: (@Composable () -> Unit)? = null,
+    scrollable: Boolean = false,
     horizontalPadding: Dp = Dimens.ScreenPadding,
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(Spacing.lg),
     content: @Composable ColumnScope.() -> Unit,
@@ -36,11 +42,27 @@ fun PrepScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .systemBarsPadding()
-                .padding(horizontal = horizontalPadding),
-            verticalArrangement = verticalArrangement,
-            content = content,
-        )
+                .systemBarsPadding(),
+        ) {
+            if (topBar != null) {
+                Column(modifier = Modifier.padding(horizontal = horizontalPadding)) {
+                    topBar()
+                }
+            }
+            val bodyBase = Modifier
+                .fillMaxWidth()
+                .then(if (topBar != null) Modifier.weight(1f) else Modifier.fillMaxSize())
+            val bodyModifier = if (scrollable) {
+                bodyBase.verticalScroll(rememberScrollState())
+            } else {
+                bodyBase
+            }
+            Column(
+                modifier = bodyModifier.padding(horizontal = horizontalPadding),
+                verticalArrangement = verticalArrangement,
+                content = content,
+            )
+        }
     }
 }
 
