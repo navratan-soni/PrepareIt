@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,9 +26,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.navratan.prepareit.R
 import com.navratan.prepareit.data.extract.ExtractionSource
 import com.navratan.prepareit.ui.GenerationType
+import com.navratan.prepareit.ui.components.LottieLoader
 import com.navratan.prepareit.ui.components.PrepButton
 import com.navratan.prepareit.ui.components.PrepCard
 import com.navratan.prepareit.ui.components.PrepScreen
@@ -80,10 +82,10 @@ private fun LoadingStage() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        CircularProgressIndicator(color = PrepTheme.colors.coral)
+        LottieLoader(resId = R.raw.reading_book, size = 200.dp)
         Text(
             "Reading document and extracting text…",
-            modifier = Modifier.padding(top = Spacing.lg),
+            modifier = Modifier.padding(top = Spacing.sm),
             style = MaterialTheme.typography.bodyMedium,
             color = PrepTheme.colors.muted,
         )

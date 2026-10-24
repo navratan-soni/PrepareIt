@@ -1,6 +1,9 @@
 package com.navratan.prepareit.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,6 +29,12 @@ fun StudyMindApp(modifier: Modifier = Modifier) {
         navController = navController,
         startDestination = Destinations.HOME,
         modifier = modifier,
+        // Light cross-fade transitions — avoids the jitter of the default slide animations
+        // when moving between these screens (including on back / predictive back).
+        enterTransition = { fadeIn(animationSpec = tween(180)) },
+        exitTransition = { fadeOut(animationSpec = tween(180)) },
+        popEnterTransition = { fadeIn(animationSpec = tween(180)) },
+        popExitTransition = { fadeOut(animationSpec = tween(180)) },
     ) {
         composable(Destinations.HOME) {
             HomeScreen(

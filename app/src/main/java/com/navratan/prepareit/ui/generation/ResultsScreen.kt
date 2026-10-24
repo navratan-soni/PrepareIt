@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -18,8 +17,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.navratan.prepareit.R
 import com.navratan.prepareit.ui.GenerationType
+import com.navratan.prepareit.ui.components.LottieLoader
 import com.navratan.prepareit.ui.components.PrepButton
 import com.navratan.prepareit.ui.components.PrepSecondaryButton
 import com.navratan.prepareit.ui.components.PrepTopBar
@@ -106,10 +108,10 @@ private fun GeneratingStage() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        CircularProgressIndicator(color = PrepTheme.colors.coral)
+        LottieLoader(resId = R.raw.reading_book, size = 200.dp)
         Text(
-            "Generating on your device…",
-            modifier = Modifier.padding(top = Spacing.lg),
+            "Generating…",
+            modifier = Modifier.padding(top = Spacing.sm),
             style = MaterialTheme.typography.bodyMedium,
             color = PrepTheme.colors.muted,
         )

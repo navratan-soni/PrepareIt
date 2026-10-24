@@ -1,18 +1,29 @@
 package com.navratan.prepareit.ui.home
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.navratan.prepareit.ui.GenerationType
 import com.navratan.prepareit.ui.components.PrepButton
@@ -46,14 +57,25 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
         Spacer(Modifier.height(Spacing.sm))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Image(
+                bitmap = rememberAppIcon(),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(14.dp)),
+            )
+            Text(
+                "PrepareIt",
+                style = MaterialTheme.typography.displayMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
         Text(
-            "Turn notes into\nstudy material",
-            style = MaterialTheme.typography.displayMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Text(
-            "Flashcards, quizzes and summaries from your notes, textbook pages and PDFs — " +
-                "generated on your device, no internet required.",
+            "Flashcards, quizzes and summaries from your notes, textbook pages and PDFs.",
             style = MaterialTheme.typography.bodyMedium,
             color = PrepTheme.colors.muted,
         )
@@ -103,11 +125,26 @@ fun HomeScreen(
 
         Spacer(Modifier.height(Spacing.sm))
         PrepSecondaryButton(
-            text = "On-device model check",
+            text = "Test chat (on-device model)",
             onClick = onOpenModelCheck,
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(Spacing.lg))
+    }
+}
+
+/** Renders the app's launcher icon (adaptive) to a bitmap for use in Compose. */
+@Composable
+private fun rememberAppIcon(): ImageBitmap {
+    val context = LocalContext.current
+    return remember {
+        val drawable = context.packageManager.getApplicationIcon(context.applicationInfo)
+        val size = 108
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawable.setBounds(0, 0, size, size)
+        drawable.draw(canvas)
+        bitmap.asImageBitmap()
     }
 }
 

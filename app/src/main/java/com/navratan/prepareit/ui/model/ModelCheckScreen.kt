@@ -41,11 +41,11 @@ fun ModelCheckScreen(
     PrepScreen(
         modifier = modifier,
         scrollable = true,
-        topBar = { PrepTopBar(title = "On-device model check", onBack = onBack) },
+        topBar = { PrepTopBar(title = "Test chat", onBack = onBack) },
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Text(
-            "Runs the packaged model locally with no network access.",
+            "Send a prompt straight to the model and see its reply.",
             style = MaterialTheme.typography.bodyMedium,
             color = PrepTheme.colors.muted,
         )
