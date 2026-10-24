@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -17,6 +16,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.navratan.prepareit.R
@@ -43,7 +43,7 @@ fun ResultsScreen(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
-        Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
+        Column(modifier = Modifier.fillMaxSize()) {
             PrepTopBar(
                 title = generationType.label,
                 onBack = onBack,
@@ -53,21 +53,15 @@ fun ResultsScreen(
                 when (val current = state) {
                     GenerationUiState.Idle, GenerationUiState.Generating -> GeneratingStage()
                     is GenerationUiState.Error -> ErrorStage(current.message, onBack)
-                    is GenerationUiState.Flashcards -> SavableContent(
-                        saveLabel = "Save deck",
-                        saveMessage = saveMessage,
-                        onSave = viewModel::saveFlashcards,
-                    ) { FlashcardsViewer(current.cards, Modifier.fillMaxSize()) }
-                    is GenerationUiState.Quiz -> SavableContent(
-                        saveLabel = "Save quiz",
-                        saveMessage = saveMessage,
-                        onSave = viewModel::saveQuiz,
-                    ) { QuizRunner(current.questions, Modifier.fillMaxSize(), onFinished = viewModel::onQuizFinished) }
-                    is GenerationUiState.Summary -> SavableContent(
-                        saveLabel = "Save summary",
-                        saveMessage = saveMessage,
-                        onSave = viewModel::saveSummary,
-                    ) { SummaryView(current.text, Modifier.fillMaxSize()) }
+                    is GenerationUiState.Flashcards -> SavedContent(saveMessage) {
+                        FlashcardsViewer(current.cards, Modifier.fillMaxSize())
+                    }
+                    is GenerationUiState.Quiz -> SavedContent(saveMessage) {
+                        QuizRunner(current.questions, Modifier.fillMaxSize(), onFinished = viewModel::onQuizFinished)
+                    }
+                    is GenerationUiState.Summary -> SavedContent(saveMessage) {
+                        SummaryView(current.text, Modifier.fillMaxSize())
+                    }
                 }
             }
         }
@@ -75,27 +69,20 @@ fun ResultsScreen(
 }
 
 @Composable
-private fun SavableContent(
-    saveLabel: String,
+private fun SavedContent(
     saveMessage: String?,
-    onSave: () -> Unit,
     content: @Composable () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Dimens.ScreenPadding, vertical = Spacing.sm),
-        ) {
-            if (saveMessage == null) {
-                PrepButton(text = saveLabel, onClick = onSave, modifier = Modifier.fillMaxWidth())
-            } else {
-                Text(
-                    saveMessage,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = PrepTheme.colors.green,
-                )
-            }
+        if (saveMessage != null) {
+            Text(
+                saveMessage,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Dimens.ScreenPadding, vertical = Spacing.sm),
+                style = MaterialTheme.typography.bodyMedium,
+                color = PrepTheme.colors.green,
+            )
         }
         Box(modifier = Modifier.weight(1f)) { content() }
     }
@@ -112,8 +99,8 @@ private fun GeneratingStage() {
         Text(
             "Generating…",
             modifier = Modifier.padding(top = Spacing.sm),
-            style = MaterialTheme.typography.bodyMedium,
-            color = PrepTheme.colors.muted,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onBackground,
         )
     }
 }

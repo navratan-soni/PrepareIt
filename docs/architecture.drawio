@@ -1,0 +1,107 @@
+<mxfile host="app.diagrams.net" agent="PrepareIt docs" version="24.0.0">
+  <diagram id="prepareit-architecture" name="PrepareIt – Components">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Legend -->
+        <mxCell id="leg_on" value="On-device / offline" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="150" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_off" value="Online (cloud)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="200" y="20" width="130" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_core" value="App logic" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="340" y="20" width="110" height="30" as="geometry" />
+        </mxCell>
+
+        <!-- UI -->
+        <mxCell id="ui" value="UI (Jetpack Compose)&#10;Home · Import · Review · Results · Saved · Model/Config" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="330" y="70" width="440" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="vm" value="ViewModels&#10;ExtractionViewModel · GenerationViewModel · InferenceViewModel" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="330" y="150" width="440" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Import + decision -->
+        <mxCell id="imp" value="Import&#10;Photo Picker / PDF picker&#10;(URI + type)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="60" y="240" width="190" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="dec" value="AiGraph.useDirectMedia()&#10;INTERCEPT_WITH_MLKIT == false&#10;AND backend is multimodal?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="300" y="230" width="230" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- Extraction (on-device) -->
+        <mxCell id="ext" value="DocumentContentExtractor&#10;(on-device text extraction)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="60" y="360" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ocr" value="OcrTextRecognizer&#10;ML Kit Text Recognition&#10;(images / scanned PDF pages)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="40" y="440" width="120" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="pdf" value="PdfTextExtractor&#10;PdfBox-Android&#10;(text PDFs)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="175" y="440" width="115" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- Study generation -->
+        <mxCell id="sg" value="StudyGenerator&#10;PromptBuilder → ModelOutputParser → ModelOutputValidator" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="300" y="360" width="470" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- AI routing -->
+        <mxCell id="ag" value="AiGraph (service locator)&#10;BACKEND = LOCAL | GEMINI" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="300" y="440" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mm" value="LocalModelManager&#10;(+ ModelSource: lifecycle &amp; state)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="300" y="520" width="230" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Engines -->
+        <mxCell id="emp" value="MediaPipeInferenceEngine&#10;(text-only)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="40" y="620" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="elr" value="LiteRtLmInferenceEngine&#10;(text-only)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="240" y="620" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="egm" value="GeminiInferenceEngine&#10;(multimodal: text + media)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="470" y="620" width="200" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Model artifacts -->
+        <mxCell id="mtask" value="model.task&#10;Gemma 3 1B (4-bit)&#10;/data/local/tmp/llm/&#10;pushed via adb" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="720" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="mlrt" value="model.litertlm&#10;Gemma 4 E2B&#10;/data/local/tmp/llm/&#10;pushed via adb (8 GB+ device)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="240" y="720" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="cloud" value="Gemini API (cloud)&#10;Gemma 4 · requires network&#10;+ GEMINI_API_KEY" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="470" y="720" width="200" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Persistence -->
+        <mxCell id="repo" value="StudyRepository&#10;Room database&#10;(decks · quizzes · summaries · attempts)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="820" y="360" width="230" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="ui" target="vm"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="import" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="vm" target="imp"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="imp" target="dec"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="No — extract text first&#10;(default / any backend)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="dec" target="ext"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="Yes — send raw image/PDF&#10;straight to the model (Gemini)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;dashed=1;strokeColor=#6c8ebf;" edge="1" parent="1" source="dec" target="sg"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="ext" target="ocr"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="ext" target="pdf"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e8" value="extracted text" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="ext" target="sg"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="sg" target="ag"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="ag" target="mm"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e11" value="LOCAL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="mm" target="emp"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e12" value="LOCAL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="mm" target="elr"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e13" value="GEMINI" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;dashed=1;strokeColor=#6c8ebf;" edge="1" parent="1" source="mm" target="egm"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="emp" target="mtask"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e15" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="elr" target="mlrt"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e16" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;dashed=1;strokeColor=#6c8ebf;" edge="1" parent="1" source="egm" target="cloud"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e17" value="save / load study material" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="vm" target="repo"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

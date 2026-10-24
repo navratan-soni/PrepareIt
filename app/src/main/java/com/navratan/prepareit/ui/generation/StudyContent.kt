@@ -3,7 +3,10 @@ package com.navratan.prepareit.ui.generation
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -29,7 +33,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.navratan.prepareit.study.Flashcard
 import com.navratan.prepareit.study.QuizQuestion
@@ -44,8 +50,14 @@ import com.navratan.prepareit.ui.theme.Spacing
 @Composable
 fun FlashcardsViewer(cards: List<Flashcard>, modifier: Modifier = Modifier) {
     var index by remember { mutableIntStateOf(0) }
-    var showAnswer by remember { mutableStateOf(false) }
+    var flipped by remember { mutableStateOf(false) }
     val card = cards[index]
+    val density = LocalDensity.current.density
+    val rotation by animateFloatAsState(
+        targetValue = if (flipped) 180f else 0f,
+        animationSpec = tween(durationMillis = 420),
+        label = "cardFlip",
+    )
 
     Column(
         modifier = modifier
@@ -60,11 +72,31 @@ fun FlashcardsViewer(cards: List<Flashcard>, modifier: Modifier = Modifier) {
             color = PrepTheme.colors.muted,
         )
 
-        PrepCard(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                Text("Q: ${card.question}", style = MaterialTheme.typography.titleMedium)
-                if (showAnswer) {
-                    Text("A: ${card.answer}", style = MaterialTheme.typography.bodyLarge)
+        PrepCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 220.dp)
+                .graphicsLayer {
+                    rotationY = rotation
+                    cameraDistance = 14f * density
+                }
+                .clickable { flipped = !flipped },
+        ) {
+            if (rotation <= 90f) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    Text("Question", style = MaterialTheme.typography.labelLarge, color = PrepTheme.colors.muted)
+                    Text(card.question, style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(Spacing.sm))
+                    Text("Tap to flip", style = MaterialTheme.typography.bodySmall, color = PrepTheme.colors.muted)
+                }
+            } else {
+                // Counter-rotate the back so its text is not mirrored.
+                Column(
+                    modifier = Modifier.graphicsLayer { rotationY = 180f },
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    Text("Answer", style = MaterialTheme.typography.labelLarge, color = PrepTheme.colors.muted)
+                    Text(card.answer, style = MaterialTheme.typography.bodyLarge)
                     card.explanation?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = PrepTheme.colors.muted)
                     }
@@ -72,22 +104,16 @@ fun FlashcardsViewer(cards: List<Flashcard>, modifier: Modifier = Modifier) {
             }
         }
 
-        PrepButton(
-            text = if (showAnswer) "Hide answer" else "Reveal answer",
-            onClick = { showAnswer = !showAnswer },
-            modifier = Modifier.fillMaxWidth(),
-        )
-
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             PrepSecondaryButton(
                 text = "Previous",
-                onClick = { if (index > 0) { index--; showAnswer = false } },
+                onClick = { if (index > 0) { index--; flipped = false } },
                 enabled = index > 0,
                 modifier = Modifier.weight(1f),
             )
             PrepSecondaryButton(
                 text = "Next",
-                onClick = { if (index < cards.size - 1) { index++; showAnswer = false } },
+                onClick = { if (index < cards.size - 1) { index++; flipped = false } },
                 enabled = index < cards.size - 1,
                 modifier = Modifier.weight(1f),
             )

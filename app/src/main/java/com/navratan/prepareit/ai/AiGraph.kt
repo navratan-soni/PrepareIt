@@ -1,6 +1,7 @@
 package com.navratan.prepareit.ai
 
 import android.content.Context
+import com.navratan.prepareit.BuildConfig
 import com.navratan.prepareit.study.StudyGenerator
 import java.io.File
 
@@ -62,6 +63,39 @@ object AiGraph {
      */
     fun useDirectMedia(context: Context): Boolean =
         !INTERCEPT_WITH_MLKIT && modelManager(context).supportsMedia
+
+    /** A human-readable snapshot of the active AI configuration, for the Config screen. */
+    data class ConfigInfo(
+        val backend: String,
+        val model: String,
+        val requiresNetwork: Boolean,
+        val mlkitIntercepting: Boolean,
+        val directMedia: Boolean,
+    )
+
+    fun configInfo(context: Context): ConfigInfo {
+        val directMedia = useDirectMedia(context)
+        return when (BACKEND) {
+            Backend.GEMINI -> ConfigInfo(
+                backend = "Gemini API (online)",
+                model = BuildConfig.GEMINI_MODEL,
+                requiresNetwork = true,
+                mlkitIntercepting = !directMedia,
+                directMedia = directMedia,
+            )
+            Backend.LOCAL -> ConfigInfo(
+                backend = "On-device (offline)",
+                model = if (File(LITERT_MODEL_PATH).exists()) {
+                    "Gemma 4 E2B · LiteRT-LM"
+                } else {
+                    "Gemma 3 1B · MediaPipe"
+                },
+                requiresNetwork = false,
+                mlkitIntercepting = !directMedia,
+                directMedia = directMedia,
+            )
+        }
+    }
 
     private fun buildModelManager(appContext: Context): LocalModelManager = when (BACKEND) {
         Backend.GEMINI ->

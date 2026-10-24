@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Provision an on-device .task model for StudyMind AI.
+# Provision an on-device .task model for PrepareIt.
 #
 # Modes:
 #   1) Gemma (gated) download — requires a Hugging Face token with the Gemma

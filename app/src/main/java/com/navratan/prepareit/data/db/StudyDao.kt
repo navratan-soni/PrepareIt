@@ -9,6 +9,23 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface StudyDao {
 
+    // --- Resources ---
+
+    @Insert
+    suspend fun insertResource(resource: ResourceEntity): Long
+
+    @Query("SELECT * FROM resources ORDER BY lastUsedAt DESC")
+    fun observeResources(): Flow<List<ResourceEntity>>
+
+    @Query("SELECT * FROM resources WHERE id = :resourceId")
+    suspend fun getResource(resourceId: Long): ResourceEntity?
+
+    @Query("UPDATE resources SET lastUsedAt = :timestamp WHERE id = :resourceId")
+    suspend fun touchResource(resourceId: Long, timestamp: Long)
+
+    @Query("DELETE FROM resources WHERE id = :resourceId")
+    suspend fun deleteResource(resourceId: Long)
+
     // --- Flashcard decks ---
 
     @Insert
@@ -19,6 +36,14 @@ interface StudyDao {
 
     @Query("SELECT * FROM flashcard_decks ORDER BY createdAt DESC")
     fun observeDecks(): Flow<List<FlashcardDeckEntity>>
+
+    @Query(
+        """
+        SELECT d.*, (SELECT COUNT(*) FROM flashcards WHERE deckId = d.id) AS cardCount
+        FROM flashcard_decks d WHERE d.resourceId = :resourceId ORDER BY d.createdAt DESC
+        """,
+    )
+    fun observeDecksForResource(resourceId: Long): Flow<List<DeckSummary>>
 
     @Transaction
     @Query("SELECT * FROM flashcard_decks WHERE id = :deckId")
@@ -38,6 +63,17 @@ interface StudyDao {
     @Query("SELECT * FROM quizzes ORDER BY createdAt DESC")
     fun observeQuizzes(): Flow<List<QuizEntity>>
 
+    @Query(
+        """
+        SELECT q.*,
+            (SELECT COUNT(*) FROM quiz_questions WHERE quizId = q.id) AS questionCount,
+            (SELECT COUNT(*) FROM quiz_attempts WHERE quizId = q.id) AS attemptCount,
+            (SELECT MAX(score) FROM quiz_attempts WHERE quizId = q.id) AS bestScore
+        FROM quizzes q WHERE q.resourceId = :resourceId ORDER BY q.createdAt DESC
+        """,
+    )
+    fun observeQuizzesForResource(resourceId: Long): Flow<List<QuizSummary>>
+
     @Transaction
     @Query("SELECT * FROM quizzes WHERE id = :quizId")
     suspend fun getQuizWithQuestions(quizId: Long): QuizWithQuestions?
@@ -53,6 +89,16 @@ interface StudyDao {
     @Query("SELECT * FROM quiz_attempts WHERE quizId = :quizId ORDER BY completedAt DESC")
     fun observeAttempts(quizId: Long): Flow<List<QuizAttemptEntity>>
 
+    @Query(
+        """
+        SELECT a.id AS attemptId, a.quizId AS quizId, q.title AS quizTitle,
+            a.score AS score, a.totalQuestions AS totalQuestions, a.completedAt AS completedAt
+        FROM quiz_attempts a JOIN quizzes q ON a.quizId = q.id
+        ORDER BY a.completedAt DESC
+        """,
+    )
+    fun observeActivity(): Flow<List<ActivityItem>>
+
     // --- Summaries ---
 
     @Insert
@@ -60,6 +106,9 @@ interface StudyDao {
 
     @Query("SELECT * FROM summaries ORDER BY createdAt DESC")
     fun observeSummaries(): Flow<List<SummaryEntity>>
+
+    @Query("SELECT * FROM summaries WHERE resourceId = :resourceId ORDER BY createdAt DESC")
+    fun observeSummariesForResource(resourceId: Long): Flow<List<SummaryEntity>>
 
     @Query("SELECT * FROM summaries WHERE id = :summaryId")
     suspend fun getSummary(summaryId: Long): SummaryEntity?

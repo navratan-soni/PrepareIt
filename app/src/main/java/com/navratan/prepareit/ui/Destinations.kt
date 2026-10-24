@@ -6,6 +6,14 @@ import com.navratan.prepareit.data.extract.DocumentType
 /** Navigation routes for the app. */
 object Destinations {
     const val HOME = "home"
+    const val RESOURCES = "resources"
+    const val ACTIVITY = "activity"
+
+    const val ADD_RESOURCE = "add_resource"
+
+    const val ARG_RESOURCE_ID = "resourceId"
+    const val RESOURCE_DETAIL = "resource/{$ARG_RESOURCE_ID}"
+    fun resourceDetailRoute(resourceId: Long) = "resource/$resourceId"
 
     const val IMPORT_ARG_TYPE = "type"
     const val IMPORT = "import/{$IMPORT_ARG_TYPE}"

@@ -28,7 +28,10 @@ sealed interface GenerationUiState {
     data class Error(val message: String) : GenerationUiState
 }
 
-/** Runs on-device study generation and exposes the result. Shared across the review/result screens. */
+/**
+ * Runs study generation and persists the result. Generated material is saved automatically,
+ * linked to the active resource (see [setResource]), so reopening it never regenerates.
+ */
 class GenerationViewModel(application: Application) : AndroidViewModel(application) {
 
     private val generator = AiGraph.studyGenerator(application.applicationContext)
@@ -40,28 +43,24 @@ class GenerationViewModel(application: Application) : AndroidViewModel(applicati
     private val _saveMessage = MutableStateFlow<String?>(null)
     val saveMessage: StateFlow<String?> = _saveMessage.asStateFlow()
 
+    private var currentResourceId: Long? = null
     private var savedQuizId: Long? = null
+
+    /** Associates subsequent generation output with a saved resource. */
+    fun setResource(resourceId: Long) {
+        currentResourceId = resourceId
+    }
 
     fun generate(sourceText: String, type: GenerationType) {
         if (_state.value is GenerationUiState.Generating) return
-        _state.value = GenerationUiState.Generating
-        _saveMessage.value = null
-        savedQuizId = null
+        startGenerating()
         viewModelScope.launch {
-            _state.value = when (type) {
-                GenerationType.FLASHCARDS -> generator.generateFlashcards(sourceText).fold(
-                    onSuccess = { GenerationUiState.Flashcards(it) },
-                    onFailure = { GenerationUiState.Error(it.message ?: "Generation failed.") },
-                )
-                GenerationType.QUIZ -> generator.generateQuiz(sourceText).fold(
-                    onSuccess = { GenerationUiState.Quiz(it) },
-                    onFailure = { GenerationUiState.Error(it.message ?: "Generation failed.") },
-                )
-                GenerationType.SUMMARY -> generator.generateSummary(sourceText).fold(
-                    onSuccess = { GenerationUiState.Summary(it) },
-                    onFailure = { GenerationUiState.Error(it.message ?: "Generation failed.") },
-                )
+            val result = when (type) {
+                GenerationType.FLASHCARDS -> generator.generateFlashcards(sourceText).toState()
+                GenerationType.QUIZ -> generator.generateQuiz(sourceText).toState()
+                GenerationType.SUMMARY -> generator.generateSummary(sourceText).toState()
             }
+            applyResult(result, type)
         }
     }
 
@@ -71,9 +70,7 @@ class GenerationViewModel(application: Application) : AndroidViewModel(applicati
      */
     fun generateFromDocument(uri: Uri, docType: DocumentType, type: GenerationType) {
         if (_state.value is GenerationUiState.Generating) return
-        _state.value = GenerationUiState.Generating
-        _saveMessage.value = null
-        savedQuizId = null
+        startGenerating()
         viewModelScope.launch {
             val media = DocumentMediaLoader.load(getApplication(), uri, docType)
             if (media == null) {
@@ -81,45 +78,58 @@ class GenerationViewModel(application: Application) : AndroidViewModel(applicati
                 return@launch
             }
             val parts = listOf(media)
-            _state.value = when (type) {
-                GenerationType.FLASHCARDS -> generator.generateFlashcards(parts).fold(
-                    onSuccess = { GenerationUiState.Flashcards(it) },
-                    onFailure = { GenerationUiState.Error(it.message ?: "Generation failed.") },
-                )
-                GenerationType.QUIZ -> generator.generateQuiz(parts).fold(
-                    onSuccess = { GenerationUiState.Quiz(it) },
-                    onFailure = { GenerationUiState.Error(it.message ?: "Generation failed.") },
-                )
-                GenerationType.SUMMARY -> generator.generateSummary(parts).fold(
-                    onSuccess = { GenerationUiState.Summary(it) },
-                    onFailure = { GenerationUiState.Error(it.message ?: "Generation failed.") },
-                )
+            val result = when (type) {
+                GenerationType.FLASHCARDS -> generator.generateFlashcards(parts).toState()
+                GenerationType.QUIZ -> generator.generateQuiz(parts).toState()
+                GenerationType.SUMMARY -> generator.generateSummary(parts).toState()
             }
+            applyResult(result, type)
         }
     }
 
-    fun saveFlashcards() {
-        val cards = (_state.value as? GenerationUiState.Flashcards)?.cards ?: return
-        viewModelScope.launch {
-            repository.saveDeck(autoTitle("Flashcards"), cards)
-            _saveMessage.value = "Saved to your library."
-        }
+    private fun startGenerating() {
+        _state.value = GenerationUiState.Generating
+        _saveMessage.value = null
+        savedQuizId = null
     }
 
-    fun saveQuiz() {
-        val questions = (_state.value as? GenerationUiState.Quiz)?.questions ?: return
-        viewModelScope.launch {
-            savedQuizId = repository.saveQuiz(autoTitle("Quiz"), questions)
-            _saveMessage.value = "Saved to your library. Your scores will be kept."
-        }
-    }
+    private fun Result<List<Flashcard>>.toState(): GenerationUiState = fold(
+        onSuccess = { GenerationUiState.Flashcards(it) },
+        onFailure = { GenerationUiState.Error(it.message ?: "Generation failed.") },
+    )
 
-    fun saveSummary() {
-        val text = (_state.value as? GenerationUiState.Summary)?.text ?: return
-        viewModelScope.launch {
-            repository.saveSummary(autoTitle("Summary"), text)
-            _saveMessage.value = "Saved to your library."
+    @JvmName("quizToState")
+    private fun Result<List<QuizQuestion>>.toState(): GenerationUiState = fold(
+        onSuccess = { GenerationUiState.Quiz(it) },
+        onFailure = { GenerationUiState.Error(it.message ?: "Generation failed.") },
+    )
+
+    @JvmName("summaryToState")
+    private fun Result<String>.toState(): GenerationUiState = fold(
+        onSuccess = { GenerationUiState.Summary(it) },
+        onFailure = { GenerationUiState.Error(it.message ?: "Generation failed.") },
+    )
+
+    /** Publishes the result and, on success, saves it (linked to the active resource). */
+    private suspend fun applyResult(result: GenerationUiState, type: GenerationType) {
+        _state.value = result
+        val resourceId = currentResourceId
+        when (result) {
+            is GenerationUiState.Flashcards -> {
+                repository.saveDeck(autoTitle("Flashcards"), result.cards, resourceId)
+                _saveMessage.value = "Saved."
+            }
+            is GenerationUiState.Quiz -> {
+                savedQuizId = repository.saveQuiz(autoTitle("Quiz"), result.questions, resourceId)
+                _saveMessage.value = "Saved."
+            }
+            is GenerationUiState.Summary -> {
+                repository.saveSummary(autoTitle("Summary"), result.text, resourceId)
+                _saveMessage.value = "Saved."
+            }
+            else -> Unit
         }
+        if (result !is GenerationUiState.Error) resourceId?.let { repository.touchResource(it) }
     }
 
     fun onQuizFinished(score: Int, total: Int) {

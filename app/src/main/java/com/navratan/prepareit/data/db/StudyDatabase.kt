@@ -8,6 +8,7 @@ import androidx.room.TypeConverters
 
 @Database(
     entities = [
+        ResourceEntity::class,
         FlashcardDeckEntity::class,
         FlashcardEntity::class,
         QuizEntity::class,
@@ -15,7 +16,7 @@ import androidx.room.TypeConverters
         QuizAttemptEntity::class,
         SummaryEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 @TypeConverters(StringListConverter::class)
@@ -33,7 +34,7 @@ abstract class StudyDatabase : RoomDatabase() {
                     context.applicationContext,
                     StudyDatabase::class.java,
                     "studymind.db",
-                ).build().also { instance = it }
+                ).fallbackToDestructiveMigration(true).build().also { instance = it }
             }
     }
 }

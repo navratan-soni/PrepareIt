@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -76,8 +77,31 @@ class GeminiInferenceEngine(
             // The parser tolerates a truncated final item, so a hard cap is safe.
             "generationConfig",
             JSONObject().put("maxOutputTokens", 1536).put("temperature", 0.4),
-        ).toString()
+        ).toString().toByteArray()
 
+        // Transient network blips (DNS not yet resolved after a network switch, a dropped
+        // socket, a brief timeout) are common on mobile. Retry a couple of times with a short
+        // backoff so a one-off hiccup doesn't fail an otherwise-valid generation request.
+        var lastError: IOException? = null
+        repeat(MAX_ATTEMPTS) { attempt ->
+            try {
+                return sendOnce(endpoint, body)
+            } catch (e: IOException) {
+                lastError = e
+                if (attempt < MAX_ATTEMPTS - 1) {
+                    Thread.sleep(RETRY_DELAY_MS * (attempt + 1))
+                }
+            }
+        }
+        throw IOException(
+            "Couldn't reach the Gemini service after $MAX_ATTEMPTS attempts. " +
+                "Please check your internet connection and try again.",
+            lastError,
+        )
+    }
+
+    /** Performs one HTTP round-trip. Network failures surface as [IOException] for retry. */
+    private fun sendOnce(endpoint: String, body: ByteArray): String {
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             setRequestProperty("Content-Type", "application/json")
@@ -88,7 +112,7 @@ class GeminiInferenceEngine(
         }
 
         return try {
-            connection.outputStream.use { it.write(body.toByteArray()) }
+            connection.outputStream.use { it.write(body) }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val response = stream?.bufferedReader()?.use(BufferedReader::readText).orEmpty()
@@ -103,6 +127,11 @@ class GeminiInferenceEngine(
 
     override fun close() {
         ready = false
+    }
+
+    private companion object {
+        const val MAX_ATTEMPTS = 3
+        const val RETRY_DELAY_MS = 600L
     }
 
     private fun parseText(response: String): String {
