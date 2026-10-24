@@ -3,9 +3,7 @@ package com.navratan.prepareit
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.navratan.prepareit.ai.DevicePathModelSource
-import com.navratan.prepareit.ai.LocalModelManager
-import com.navratan.prepareit.ai.MediaPipeInferenceEngine
+import com.navratan.prepareit.ai.AiGraph
 import com.navratan.prepareit.ai.ModelState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,10 +16,7 @@ import kotlinx.coroutines.launch
  */
 class InferenceViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val manager = LocalModelManager(
-        modelSource = DevicePathModelSource(),
-        engine = MediaPipeInferenceEngine(application.applicationContext),
-    )
+    private val manager = AiGraph.modelManager(application.applicationContext)
 
     val modelState: StateFlow<ModelState> = manager.state
 
@@ -42,10 +37,5 @@ class InferenceViewModel(application: Application) : AndroidViewModel(applicatio
                 .onSuccess { _output.value = it }
                 .onFailure { _output.value = "" }
         }
-    }
-
-    override fun onCleared() {
-        manager.release()
-        super.onCleared()
     }
 }

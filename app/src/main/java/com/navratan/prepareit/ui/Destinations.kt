@@ -19,4 +19,7 @@ object Destinations {
         "processing/${type.name}/${kind.name}/${Uri.encode(uri.toString())}"
 
     const val MODEL_CHECK = "model_check"
+
+    const val RESULTS = "results/{$ARG_TYPE}"
+    fun resultsRoute(type: GenerationType) = "results/${type.name}"
 }

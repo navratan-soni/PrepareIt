@@ -1,12 +1,17 @@
 package com.navratan.prepareit.ui
 
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.navratan.prepareit.ui.generation.GenerationViewModel
+import com.navratan.prepareit.ui.generation.ResultsScreen
 import com.navratan.prepareit.ui.home.HomeScreen
 import com.navratan.prepareit.ui.importdoc.ImportScreen
 import com.navratan.prepareit.ui.model.ModelCheckScreen
@@ -57,9 +62,33 @@ fun StudyMindApp(modifier: Modifier = Modifier) {
             val genType = GenerationType.fromName(
                 backStackEntry.arguments?.getString(Destinations.ARG_TYPE),
             )
+            val activity = LocalContext.current as ComponentActivity
+            val generationViewModel: GenerationViewModel = viewModel(viewModelStoreOwner = activity)
             ProcessingReviewScreen(
                 generationType = genType,
                 onBack = { navController.popBackStack() },
+                onGenerate = { text ->
+                    generationViewModel.generate(text, genType)
+                    navController.navigate(Destinations.resultsRoute(genType))
+                },
+            )
+        }
+
+        composable(
+            route = Destinations.RESULTS,
+            arguments = listOf(
+                navArgument(Destinations.ARG_TYPE) { type = NavType.StringType },
+            ),
+        ) { backStackEntry ->
+            val genType = GenerationType.fromName(
+                backStackEntry.arguments?.getString(Destinations.ARG_TYPE),
+            )
+            val activity = LocalContext.current as ComponentActivity
+            val generationViewModel: GenerationViewModel = viewModel(viewModelStoreOwner = activity)
+            ResultsScreen(
+                generationType = genType,
+                onBack = { navController.popBackStack() },
+                viewModel = generationViewModel,
             )
         }
 

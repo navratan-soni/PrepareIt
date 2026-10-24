@@ -1,0 +1,69 @@
+package com.navratan.prepareit.study
+
+/**
+ * Builds prompts for on-device study generation. Prompts instruct the model to use only the
+ * supplied source material, avoid inventing facts, and return structured JSON so the output
+ * can be parsed and validated.
+ */
+class PromptBuilder(
+    /** Maximum source characters included in a prompt, to avoid oversized inputs. */
+    private val maxSourceChars: Int = 1800,
+) {
+    fun flashcards(sourceText: String, count: Int): String {
+        val source = clip(sourceText)
+        return """
+            You create study flashcards from the SOURCE below.
+            Rules:
+            - Use ONLY facts stated in the SOURCE. Do not invent information.
+            - Write clear, concise questions with direct answers.
+            - No duplicate questions.
+            - Produce at most $count flashcards; fewer is fine if the SOURCE is limited.
+            Return ONLY a JSON array, no prose, in exactly this shape:
+            [{"question":"...","answer":"...","explanation":"..."}]
+
+            SOURCE:
+            $source
+        """.trimIndent()
+    }
+
+    fun quiz(sourceText: String, count: Int): String {
+        val source = clip(sourceText)
+        return """
+            You create multiple-choice quiz questions from the SOURCE below.
+            Rules:
+            - Use ONLY facts stated in the SOURCE. Do not invent information.
+            - For each question give the CORRECT answer and exactly THREE wrong answers (distractors).
+            - The correct answer and all distractors must be short, distinct, and plausible.
+            - Produce at most $count questions; fewer is fine if the SOURCE is limited.
+            Return ONLY a JSON array, no prose, in exactly this shape:
+            [{"question":"...","correct":"...","distractors":["...","...","..."],"explanation":"..."}]
+
+            SOURCE:
+            $source
+        """.trimIndent()
+    }
+
+    fun summary(sourceText: String, style: SummaryStyle): String {
+        val source = clip(sourceText)
+        val instruction = when (style) {
+            SummaryStyle.SHORT -> "Write a short summary of 2-3 sentences."
+            SummaryStyle.DETAILED -> "Write a detailed summary of one paragraph."
+            SummaryStyle.KEY_POINTS -> "Write the key revision points as a short bulleted list."
+        }
+        return """
+            You summarize study material. Use ONLY facts stated in the SOURCE; do not invent information.
+            $instruction
+            Return ONLY the summary text, with no preamble.
+
+            SOURCE:
+            $source
+        """.trimIndent()
+    }
+
+    private fun clip(text: String): String {
+        val trimmed = text.trim()
+        return if (trimmed.length <= maxSourceChars) trimmed else trimmed.take(maxSourceChars)
+    }
+}
+
+enum class SummaryStyle { SHORT, DETAILED, KEY_POINTS }

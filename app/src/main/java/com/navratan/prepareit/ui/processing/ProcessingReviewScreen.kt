@@ -21,12 +21,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.navratan.prepareit.data.extract.ExtractionSource
@@ -37,6 +33,7 @@ import com.navratan.prepareit.ui.GenerationType
 fun ProcessingReviewScreen(
     generationType: GenerationType,
     onBack: () -> Unit,
+    onGenerate: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ExtractionViewModel = viewModel(),
 ) {
@@ -69,6 +66,7 @@ fun ProcessingReviewScreen(
                     review = current,
                     text = text,
                     onTextChange = viewModel::onTextChange,
+                    onGenerate = onGenerate,
                 )
             }
         }
@@ -126,9 +124,8 @@ private fun ReviewStage(
     review: ExtractionUiState.Review,
     text: String,
     onTextChange: (String) -> Unit,
+    onGenerate: (String) -> Unit,
 ) {
-    var generateNotice by remember { mutableStateOf(false) }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -160,18 +157,10 @@ private fun ReviewStage(
         )
 
         Button(
-            onClick = { generateNotice = true },
+            onClick = { onGenerate(text) },
             enabled = text.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Generate ${generationType.label}") }
-
-        if (generateNotice) {
-            Text(
-                "On-device generation from this text is added in the next step.",
-                style = MaterialTheme.typography.bodySmall,
-                fontStyle = FontStyle.Italic,
-            )
-        }
     }
 }
 
