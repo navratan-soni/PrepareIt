@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.navratan.prepareit"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.navratan.prepareit"
@@ -43,6 +43,9 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.mlkit.text.recognition)
+    implementation(libs.pdfbox.android)
     implementation(libs.mediapipe.tasks.genai)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
