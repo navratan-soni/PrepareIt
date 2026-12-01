@@ -11,8 +11,9 @@ import org.junit.runner.RunWith
 
 /**
  * End-to-end on-device generation test: runs the real model over sample source text and
- * verifies it can produce a summary and structured study content. Requires a .task model at
- * /data/local/tmp/llm/model.task. No network is used.
+ * verifies it can produce a summary and structured study content. Requires a `.task` model in the
+ * shared folder at [com.navratan.prepareit.ai.SharedModelStore.displayPath] (models/gemma). No
+ * network is used.
  */
 @RunWith(AndroidJUnit4::class)
 class GenerationSmokeTest {

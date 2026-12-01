@@ -13,12 +13,12 @@
 #   3) Ungated validation model (Qwen2.5-0.5B, no token needed):
 #        ./scripts/provision_model.sh qwen
 #
-# After provisioning it pushes to the device path the app loads from and
-# (optionally) runs the on-device inference test.
+# After provisioning it pushes to the shared, app-independent model folder used by all of the
+# organisation's apps (see SharedModelStore.kt) and (optionally) runs the on-device inference test.
 #
 set -euo pipefail
 
-DEVICE_DIR="/data/local/tmp/llm"
+DEVICE_DIR="/sdcard/Documents/com.navratansoni/models/gemma"
 DEVICE_PATH="$DEVICE_DIR/model.task"
 WORKDIR="${TMPDIR:-/tmp}/studymind-models"
 mkdir -p "$WORKDIR"
@@ -65,7 +65,7 @@ esac
 echo ">> Model ready at: $local_file ($(du -h "$local_file" | cut -f1))"
 
 echo ">> Pushing to device $DEVICE_PATH"
-adb shell "rm -rf $DEVICE_DIR && mkdir -p $DEVICE_DIR"
+adb shell "mkdir -p $DEVICE_DIR"
 adb push "$local_file" "$DEVICE_PATH"
 adb shell ls -l "$DEVICE_PATH"
 

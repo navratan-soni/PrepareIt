@@ -88,8 +88,8 @@ flowchart TD
     MM -->|"LOCAL"| EMP["MediaPipeInferenceEngine<br/>(text-only)"]
     MM -->|"LOCAL"| ELR["LiteRtLmInferenceEngine<br/>(text-only)"]
     MM -->|"GEMINI"| EGM["GeminiInferenceEngine<br/>(multimodal)"]
-    EMP --> MT["model.task · Gemma 3 1B<br/>/data/local/tmp/llm · adb push"]
-    ELR --> ML["model.litertlm · Gemma 4 E2B<br/>/data/local/tmp/llm · adb push"]
+    EMP --> MT["model.task · Gemma 3 1B<br/>models/gemma · adb push"]
+    ELR --> ML["model.litertlm · Gemma 4 E2B<br/>models/gemma · adb push"]
     EGM --> CL["Gemini API (cloud)<br/>Gemma 4 · needs network + key"]
 
     VM -->|"save / load"| REPO["StudyRepository · Room DB<br/>decks · quizzes · attempts"]
@@ -107,10 +107,10 @@ flowchart TD
 
 With `BACKEND = LOCAL`, generation runs 100% on the phone — no network, nothing leaves the device.
 
-1. **Provisioning.** The model file lives at `/data/local/tmp/llm/` and is pushed with `adb` during development (the same workflow Google documents for the MediaPipe LLM Inference API). Weights are **not** committed to the repo.
-2. **Engine auto-selection** (`AiGraph.buildModelManager`):
-   - If `/data/local/tmp/llm/model.litertlm` exists → **LiteRT-LM** runs **Gemma 4 E2B** (`LiteRtLmInferenceEngine`, CPU backend by default so it also works on emulators; switch to GPU on capable hardware).
-   - Otherwise → **MediaPipe** (`tasks-genai`) runs **Gemma 3 1B** from `model.task` (`MediaPipeInferenceEngine`).
+1. **Provisioning.** The model file lives in a shared, app-independent folder at `/sdcard/Documents/com.navratansoni/models/gemma/` and is pushed with `adb` during development (the same folder convention used by the organisation's other apps, so a model survives clearing app data or uninstalling). Weights are **not** committed to the repo. On Android 11+ the app needs "All files access" to read it (the in-app **Config** screen prompts for this); on Android 8–10 it requests the classic storage permission instead.
+2. **Engine auto-selection** (`AiGraph.buildModelManager`, via `SharedModelStore`):
+   - If a `.litertlm` file exists in `models/gemma/` → **LiteRT-LM** runs **Gemma 4 E2B** (`LiteRtLmInferenceEngine`, CPU backend by default so it also works on emulators; switch to GPU on capable hardware). When more than one is present, a name containing `e4b` is preferred, then `e2b`, then any other.
+   - Otherwise, if a `.task` file exists there → **MediaPipe** (`tasks-genai`) runs **Gemma 3 1B** from it (`MediaPipeInferenceEngine`).
 3. **Lifecycle.** `LocalModelManager` resolves the path via `ModelSource`, calls `initialize()` **once**, and surfaces `NotInitialized → Initializing → Ready → Generating` to the UI. The model is loaded into memory a single time and shared across screens.
 4. **Text in, text out.** On-device engines are **text-only** (`supportsMedia = false`). Imported documents are therefore always turned into text first by the [extraction stage](#architecture) (ML Kit OCR / PdfBox), which you can review and edit, before the prompt is built and run.
 5. **Generation.** `StudyGenerator` builds a task-specific prompt (`PromptBuilder`), runs it, then **parses and validates** the output (`ModelOutputParser` → `ModelOutputValidator`). Malformed items are discarded rather than shown, which keeps small-model output trustworthy.
@@ -121,21 +121,23 @@ The choice is made **purely by which model file you pushed** — there is no dev
 
 ```kotlin
 // AiGraph.kt (BACKEND == LOCAL)
-if (File("/data/local/tmp/llm/model.litertlm").exists()) {
-    LocalModelManager(DevicePathModelSource(LITERT_MODEL_PATH), LiteRtLmInferenceEngine(appContext))
+val liteRtModel = SharedModelStore.findLiteRtModel()
+if (liteRtModel != null) {
+    LocalModelManager(DevicePathModelSource(liteRtModel.absolutePath), LiteRtLmInferenceEngine(appContext))
 } else {
-    LocalModelManager(DevicePathModelSource(MEDIAPIPE_MODEL_PATH), MediaPipeInferenceEngine(appContext))
+    val mediaPipeModel = SharedModelStore.findMediaPipeModel()?.absolutePath ?: DevicePathModelSource.defaultModelPath()
+    LocalModelManager(DevicePathModelSource(mediaPipeModel), MediaPipeInferenceEngine(appContext))
 }
 ```
 
 ```mermaid
 flowchart TD
-    A["BACKEND == LOCAL"] --> B{"/data/local/tmp/llm/model.litertlm exists?"}
+    A["BACKEND == LOCAL"] --> B{".litertlm in models/gemma/?"}
     B -->|"Yes"| C["LiteRtLmInferenceEngine<br/>Gemma 4 E2B · LiteRT-LM<br/>(you pushed a .litertlm — meant for 8 GB+ devices)"]
     B -->|"No"| D["MediaPipeInferenceEngine<br/>Gemma 3 1B · from model.task<br/>(default fallback)"]
 ```
 
-So to **use Gemma 4 / LiteRT‑LM**, push a `.litertlm` to `/data/local/tmp/llm/model.litertlm`; to **use Gemma 3 1B / MediaPipe**, push a `.task` to `/data/local/tmp/llm/model.task` and make sure no `.litertlm` is present. The same check drives the model name shown on the in-app **Config** screen.
+So to **use Gemma 4 / LiteRT‑LM**, push a `.litertlm` to `/sdcard/Documents/com.navratansoni/models/gemma/`; to **use Gemma 3 1B / MediaPipe**, push a `.task` there instead and make sure no `.litertlm` is present. The same check drives the model name shown on the in-app **Config** screen.
 
 You can sanity-check the raw model from the in-app **Model check** screen: *Load model* → *Run inference*.
 
@@ -181,11 +183,12 @@ Clone and open the project, then pick **one** of the modes below.
    # …or an ungated tiny model just to validate the pipeline:
    ./scripts/provision_model.sh qwen
    ```
-   This pushes to `/data/local/tmp/llm/model.task`. For **Gemma 4 / LiteRT-LM**, push a `.litertlm` file to `/data/local/tmp/llm/model.litertlm` instead — the app auto-detects it and prefers it.
+   This pushes to the shared, app-independent folder `/sdcard/Documents/com.navratansoni/models/gemma/model.task` (used by all of the organisation's apps, so the model survives clearing app data or uninstalling). For **Gemma 4 / LiteRT-LM**, push a `.litertlm` file into the same folder instead — the app auto-detects it and prefers it.
    ```bash
-   adb shell "mkdir -p /data/local/tmp/llm"
-   adb push my-gemma4.litertlm /data/local/tmp/llm/model.litertlm
+   adb shell "mkdir -p /sdcard/Documents/com.navratansoni/models/gemma"
+   adb push my-gemma4.litertlm /sdcard/Documents/com.navratansoni/models/gemma/
    ```
+   On Android 11+ the app needs "All files access" to read this folder; the in-app **Config** screen shows the current access state and a *Grant access* button that opens the right Settings screen. On Android 8–10 it requests the classic `READ_EXTERNAL_STORAGE` permission instead.
 3. **Build, install, use:**
    ```bash
    ./gradlew :app:assembleDebug
@@ -225,7 +228,7 @@ The in-app **Model/Config** screen shows a live snapshot of the active backend, 
 ## Caveats & device requirements
 
 **Offline model must be pushed.**
-The model weights are **not** bundled in the APK or committed to the repo. Until you `adb push` a model to `/data/local/tmp/llm/`, the `LOCAL` backend reports *"Model file not found… Push a Gemma model to the device first."* (Bundling in the APK or an in-app download is future work.)
+The model weights are **not** bundled in the APK or committed to the repo. Until you `adb push` a model into the shared folder at `/sdcard/Documents/com.navratansoni/models/gemma/`, the `LOCAL` backend reports *"Model file not found… Add a Gemma .task or .litertlm model to /sdcard/Documents/com.navratansoni/models/gemma first."* (Bundling in the APK or an in-app download is future work.)
 
 **Device RAM / architecture (on-device inference):**
 
@@ -239,8 +242,8 @@ Loading the model into memory is the heavy step; on a low-RAM device the OS may 
 **Emulator vs. real device:**
 
 - **Emulators run CPU-only** — there's no OpenCL/GPU driver, so LLM inference uses the CPU backend and is **slow**. Give the AVD plenty of RAM and storage, and expect long generation times. (That's why `LiteRtLmInferenceEngine` defaults to `Backend.CPU()`.)
-- Prefer an **`arm64-v8a` emulator image**; `x86_64` images can hit native-library mismatches with on-device LLM runtimes. `adb push` to `/data/local/tmp/llm/` works on emulators.
-- **Real devices** are much faster and can use the **GPU backend** (switch `LiteRtLmInferenceEngine`'s `backend` to `Backend.GPU()` on capable hardware). Pushing to `/data/local/tmp/` works on normal, non-rooted devices.
+- Prefer an **`arm64-v8a` emulator image**; `x86_64` images can hit native-library mismatches with on-device LLM runtimes. `adb push` to the shared `models/gemma/` folder works on emulators too.
+- **Real devices** are much faster and can use the **GPU backend** (switch `LiteRtLmInferenceEngine`'s `backend` to `Backend.GPU()` on capable hardware). Pushing to the shared folder works on normal, non-rooted devices; you'll still need to grant "All files access" once (Android 11+) or the storage permission (Android 8–10) from the in-app **Config** screen.
 - Always **benchmark on a physical device** before quoting performance numbers.
 
 **Gated weights & license.**

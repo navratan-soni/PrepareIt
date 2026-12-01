@@ -5,6 +5,18 @@
     <!-- Used only by the optional Gemini API backend; the local model runs fully offline. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!--
+         Read access to the shared, app-independent model folder at
+         /sdcard/Documents/com.navratansoni/models (see SharedModelStore.kt), used by all of the
+         organisation's apps so a model survives clearing app data or uninstalling.
+    -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -12,6 +24,7 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.PrepareIt">

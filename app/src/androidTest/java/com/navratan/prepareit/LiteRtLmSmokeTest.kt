@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.navratan.prepareit.ai.DevicePathModelSource
 import com.navratan.prepareit.ai.LiteRtLmInferenceEngine
 import com.navratan.prepareit.ai.LocalModelManager
+import com.navratan.prepareit.ai.SharedModelStore
 import com.navratan.prepareit.study.StudyGenerator
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -13,13 +14,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * End-to-end Gemma 4 test via the LiteRT-LM runtime. Requires a `.litertlm` model at
- * /data/local/tmp/llm/model.litertlm and an 8 GB+ device. No network is used.
+ * End-to-end Gemma 4 test via the LiteRT-LM runtime. Requires a `.litertlm` model in the shared
+ * folder at [SharedModelStore.displayPath] (models/gemma) and an 8 GB+ device. No network is used.
  */
 @RunWith(AndroidJUnit4::class)
 class LiteRtLmSmokeTest {
 
-    private val modelPath = "/data/local/tmp/llm/model.litertlm"
+    private val modelPath =
+        SharedModelStore.findLiteRtModel()?.absolutePath
+            ?: java.io.File(SharedModelStore.familyDir(SharedModelStore.GEMMA_FAMILY), "model.litertlm").absolutePath
 
     private val sourceText = """
         The water cycle describes the continuous movement of water on, above, and below the

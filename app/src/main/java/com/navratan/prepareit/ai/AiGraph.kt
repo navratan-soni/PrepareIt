@@ -3,7 +3,6 @@ package com.navratan.prepareit.ai
 import android.content.Context
 import com.navratan.prepareit.BuildConfig
 import com.navratan.prepareit.study.StudyGenerator
-import java.io.File
 
 /**
  * Minimal manual service locator for the AI stack.
@@ -12,8 +11,9 @@ import java.io.File
  * only once and shared across screens, and exposes a [StudyGenerator] built on top of it.
  *
  * [BACKEND] routes inference between:
- *  - [Backend.LOCAL]  — fully offline on-device model, auto-selected by the provisioned file:
- *        a `.litertlm` → Gemma 4 via LiteRT-LM (8 GB+ device); else `.task` → Gemma 3 via MediaPipe.
+ *  - [Backend.LOCAL]  — fully offline on-device model, auto-selected by whichever file is
+ *        found in the shared [SharedModelStore] folder: a `.litertlm` → Gemma 4 via LiteRT-LM
+ *        (8 GB+ device); else `.task` → Gemma 3 via MediaPipe.
  *  - [Backend.GEMINI] — Gemma 4 via the hosted Gemini API (needs network + GEMINI_API_KEY).
  *
  * Only this file changes to switch backends; the UI and study-generation logic are unaffected.
@@ -36,9 +36,6 @@ object AiGraph {
      * automatically falls back to the ML Kit flow, so it never breaks.
      */
     private const val INTERCEPT_WITH_MLKIT = false
-
-    private const val LITERT_MODEL_PATH = "/data/local/tmp/llm/model.litertlm"
-    private const val MEDIAPIPE_MODEL_PATH = "/data/local/tmp/llm/model.task"
 
     @Volatile
     private var modelManager: LocalModelManager? = null
@@ -71,10 +68,14 @@ object AiGraph {
         val requiresNetwork: Boolean,
         val mlkitIntercepting: Boolean,
         val directMedia: Boolean,
+        val modelFolderPath: String,
+        val hasStorageAccess: Boolean,
     )
 
     fun configInfo(context: Context): ConfigInfo {
         val directMedia = useDirectMedia(context)
+        val modelFolderPath = SharedModelStore.displayPath(SharedModelStore.GEMMA_FAMILY)
+        val hasStorageAccess = SharedModelStore.hasStorageAccess(context)
         return when (BACKEND) {
             Backend.GEMINI -> ConfigInfo(
                 backend = "Gemini API (online)",
@@ -82,10 +83,12 @@ object AiGraph {
                 requiresNetwork = true,
                 mlkitIntercepting = !directMedia,
                 directMedia = directMedia,
+                modelFolderPath = modelFolderPath,
+                hasStorageAccess = hasStorageAccess,
             )
             Backend.LOCAL -> ConfigInfo(
                 backend = "On-device (offline)",
-                model = if (File(LITERT_MODEL_PATH).exists()) {
+                model = if (SharedModelStore.findLiteRtModel() != null) {
                     "Gemma 4 E2B · LiteRT-LM"
                 } else {
                     "Gemma 3 1B · MediaPipe"
@@ -93,6 +96,8 @@ object AiGraph {
                 requiresNetwork = false,
                 mlkitIntercepting = !directMedia,
                 directMedia = directMedia,
+                modelFolderPath = modelFolderPath,
+                hasStorageAccess = hasStorageAccess,
             )
         }
     }
@@ -100,11 +105,15 @@ object AiGraph {
     private fun buildModelManager(appContext: Context): LocalModelManager = when (BACKEND) {
         Backend.GEMINI ->
             LocalModelManager(RemoteModelSource(), GeminiInferenceEngine())
-        Backend.LOCAL ->
-            if (File(LITERT_MODEL_PATH).exists()) {
-                LocalModelManager(DevicePathModelSource(LITERT_MODEL_PATH), LiteRtLmInferenceEngine(appContext))
+        Backend.LOCAL -> {
+            val liteRtModel = SharedModelStore.findLiteRtModel()
+            if (liteRtModel != null) {
+                LocalModelManager(DevicePathModelSource(liteRtModel.absolutePath), LiteRtLmInferenceEngine(appContext))
             } else {
-                LocalModelManager(DevicePathModelSource(MEDIAPIPE_MODEL_PATH), MediaPipeInferenceEngine(appContext))
+                val mediaPipeModel = SharedModelStore.findMediaPipeModel()?.absolutePath
+                    ?: DevicePathModelSource.defaultModelPath()
+                LocalModelManager(DevicePathModelSource(mediaPipeModel), MediaPipeInferenceEngine(appContext))
             }
+        }
     }
 }

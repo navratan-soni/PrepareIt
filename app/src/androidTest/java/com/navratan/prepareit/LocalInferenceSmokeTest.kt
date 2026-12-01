@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.navratan.prepareit.ai.DevicePathModelSource
 import com.navratan.prepareit.ai.MediaPipeInferenceEngine
+import com.navratan.prepareit.ai.SharedModelStore
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,8 +13,8 @@ import org.junit.runner.RunWith
 
 /**
  * Integration test: loads the locally provisioned model and runs an on-device
- * generation. Requires a .task model present on the device at
- * /data/local/tmp/llm/model.task (see README). No network is used.
+ * generation. Requires a `.task` model present on the device in the shared folder at
+ * [SharedModelStore.displayPath] (models/gemma; see README). No network is used.
  */
 @RunWith(AndroidJUnit4::class)
 class LocalInferenceSmokeTest {

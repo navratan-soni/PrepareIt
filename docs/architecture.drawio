@@ -68,10 +68,10 @@
         </mxCell>
 
         <!-- Model artifacts -->
-        <mxCell id="mtask" value="model.task&#10;Gemma 3 1B (4-bit)&#10;/data/local/tmp/llm/&#10;pushed via adb" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;dashed=1;" vertex="1" parent="1">
+        <mxCell id="mtask" value="model.task&#10;Gemma 3 1B (4-bit)&#10;models/gemma/&#10;pushed via adb" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;dashed=1;" vertex="1" parent="1">
           <mxGeometry x="30" y="720" width="190" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="mlrt" value="model.litertlm&#10;Gemma 4 E2B&#10;/data/local/tmp/llm/&#10;pushed via adb (8 GB+ device)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;dashed=1;" vertex="1" parent="1">
+        <mxCell id="mlrt" value="model.litertlm&#10;Gemma 4 E2B&#10;models/gemma/&#10;pushed via adb (8 GB+ device)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;dashed=1;" vertex="1" parent="1">
           <mxGeometry x="240" y="720" width="190" height="80" as="geometry" />
         </mxCell>
         <mxCell id="cloud" value="Gemini API (cloud)&#10;Gemma 4 · requires network&#10;+ GEMINI_API_KEY" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;dashed=1;" vertex="1" parent="1">

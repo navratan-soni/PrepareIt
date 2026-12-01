@@ -22,23 +22,24 @@ interface ModelSource {
 }
 
 /**
- * Resolves a model that has been provisioned to a fixed on-device path, e.g. via
- * `adb push` to /data/local/tmp/llm/ during development, matching the official
- * MediaPipe LLM Inference developer workflow.
+ * Resolves a model file from the shared, app-independent folder at
+ * [SharedModelStore.displayPath] (e.g. `adb push` or a file manager puts it there), matching the
+ * convention shared by the organisation's other apps.
  *
  * Alternative sources (copying the model out of packaged assets, or resolving a
  * downloaded and integrity-checked file) can implement [ModelSource] without changing
  * any caller.
  */
 class DevicePathModelSource(
-    private val modelPath: String = DEFAULT_MODEL_PATH,
+    private val modelPath: String = defaultModelPath(),
 ) : ModelSource {
 
     override suspend fun resolveModelPath(): String {
         val file = File(modelPath)
         if (!file.exists()) {
             throw ModelNotAvailableException(
-                "Model file not found at $modelPath. Push a Gemma .task model to the device first."
+                "Model file not found at $modelPath. Add a Gemma .task or .litertlm model to " +
+                    "${SharedModelStore.displayPath(SharedModelStore.GEMMA_FAMILY)} first."
             )
         }
         if (file.length() == 0L) {
@@ -48,6 +49,13 @@ class DevicePathModelSource(
     }
 
     companion object {
-        const val DEFAULT_MODEL_PATH = "/data/local/tmp/llm/model.task"
+        /**
+         * Default device path: whichever MediaPipe `.task` model is found in the shared
+         * `models/gemma` folder, or a placeholder path naming that folder when none is present
+         * yet (so the "not found" error above points at the right place).
+         */
+        fun defaultModelPath(): String =
+            SharedModelStore.findMediaPipeModel()?.absolutePath
+                ?: File(SharedModelStore.familyDir(SharedModelStore.GEMMA_FAMILY), "model.task").absolutePath
     }
 }
